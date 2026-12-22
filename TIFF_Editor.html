@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612222016; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612222022; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -88,7 +88,7 @@ button,input,select{font:inherit;color:inherit}
 #insBtn{position:relative}#insBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
 #tplFilter{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;color:var(--mute)}#tplFilter[hidden]{display:none}#tplFilter b{color:var(--ink)}
 .leadmenu{width:300px;grid-template-columns:1fr 1fr}
-#leadBtn{position:relative}#leadBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
+#leadBtn{position:relative}#leadIcon{display:contents}#leadBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
 .shmenu button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;border:1px solid transparent;border-radius:9px;background:none;color:var(--ink);cursor:pointer;font-size:11.5px}
 .shmenu button svg{width:24px;height:24px}
 .shmenu button:hover{background:var(--panel2)}.shmenu button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
@@ -173,7 +173,7 @@ button,input,select{font:inherit;color:inherit}
       <div class="shmenu pkgmenu" id="pkgMenu" hidden role="menu"></div>
     </div>
     <div class="shwrap">
-      <button class="ic tl" id="leadBtn" title="Lead defect (K): Single Lead Editing or Multiple Lead Editing" aria-label="Lead defect" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><span id="leadIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="5" width="9" height="14" rx="1"/><path d="M7.5 8.5H4M7.5 12H4M7.5 15.5H4M16.5 8.5H20M16.5 15.5H20"/><path d="M16.5 12h2.2l1.4 1.4"/></svg></span><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="ic tl" id="leadBtn" title="Lead defect (K): Single Lead Editing or Multiple Lead Editing" aria-label="Lead defect" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><span id="leadIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 16h3"/><path d="M18 12h1.8l1.4 1.4"/></svg></span><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="shmenu leadmenu" id="leadMenu" hidden role="menu">
         <button data-lroi="one" title="Draw around one lead: only that lead is detected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="12" width="10" height="8" rx="1"/><path d="M12 12V5"/><rect x="8.5" y="2.5" width="7" height="11" rx="1" stroke-dasharray="2 1.6" stroke-width="1.4"/></svg><span>Single Lead Editing</span></button>
         <button data-lroi="multi" title="Draw around a row of leads: every lead is detected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 13V7M12 13V7M17 13V7"/><rect x="4.5" y="4" width="15" height="10.5" rx="1" stroke-dasharray="2 1.6" stroke-width="1.4"/></svg><span>Multiple Lead Editing</span></button>
