@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612222022; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612222031; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -87,12 +87,16 @@ button,input,select{font:inherit;color:inherit}
 .pkgmenu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 #insBtn{position:relative}#insBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
 #tplFilter{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;color:var(--mute)}#tplFilter[hidden]{display:none}#tplFilter b{color:var(--ink)}
+.markmenu{width:330px;grid-template-columns:repeat(3,1fr)}
+#markBtn{position:relative}#markBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
+.mseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px}.mseg button{min-height:34px;font-size:12.5px;padding:2px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}.mseg button[aria-checked=true]{border-color:var(--acc);color:var(--acc);background:#4fc1c61a}
 .leadmenu{width:300px;grid-template-columns:1fr 1fr}
 #leadBtn{position:relative}#leadIcon{display:contents}#leadBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
 .shmenu button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;border:1px solid transparent;border-radius:9px;background:none;color:var(--ink);cursor:pointer;font-size:11.5px}
 .shmenu button svg{width:24px;height:24px}
 .shmenu button:hover{background:var(--panel2)}.shmenu button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 .tools .ic{width:40px;height:40px}.tools{gap:3px}
+@media(max-width:1400px){.tools .ic{width:35px}.tools{gap:1px;padding-left:8px;padding-right:8px}.zoom .ic{width:34px}#zPct{min-width:0;padding:0 4px}.pbar{margin-left:2px}}
 .pbar{display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px;margin-left:4px}
 .pwrap{position:relative}
 .pchip{height:36px;display:flex;align-items:center;gap:3px;padding:0 5px;border:0;border-radius:8px;background:none;color:var(--mute);cursor:pointer;white-space:nowrap}
@@ -177,6 +181,16 @@ button,input,select{font:inherit;color:inherit}
       <div class="shmenu leadmenu" id="leadMenu" hidden role="menu">
         <button data-lroi="one" title="Draw around one lead: only that lead is detected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="12" width="10" height="8" rx="1"/><path d="M12 12V5"/><rect x="8.5" y="2.5" width="7" height="11" rx="1" stroke-dasharray="2 1.6" stroke-width="1.4"/></svg><span>Single Lead Editing</span></button>
         <button data-lroi="multi" title="Draw around a row of leads: every lead is detected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 13V7M12 13V7M17 13V7"/><rect x="4.5" y="4" width="15" height="10.5" rx="1" stroke-dasharray="2 1.6" stroke-width="1.4"/></svg><span>Multiple Lead Editing</span></button>
+      </div>
+    </div>
+    <div class="shwrap">
+      <button class="ic tl" id="markBtn" title="Mark defect (M): broken, extra, shift, contrast or missing mark" aria-label="Mark defect" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 9.5h4M9 9.5v5M13 9.5v5h4"/></svg><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="shmenu markmenu" id="markMenu" hidden role="menu">
+        <button data-mm="broken" title="Gaps cut across the characters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 9.5h4M9 9.5v1.6M9 13v1.5M13 9.5v5h4"/></svg><span>Mark broken</span></button>
+        <button data-mm="extra" title="Extra strokes or dots near the marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 9.5h4M9 9.5v5M13 9.5v5h4"/><path d="M15.5 8l2 2" stroke-width="1.6"/></svg><span>Extra mark</span></button>
+        <button data-mm="shift" title="Move or turn the whole marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M9 8.5h4M11 8.5v4.5M15 8.5v4.5h3" /><path d="M6 15.5l-1.5-1M6 15.5l-1.5 1" stroke-width="1.4"/></svg><span>Shift mark</span></button>
+        <button data-mm="contrast" title="Marking too faint or too strong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 9.5h4M9 9.5v5M13 9.5v5h4" stroke-opacity=".45"/></svg><span>Contrast mark</span></button>
+        <button data-mm="missing" title="Remove the marking in the box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 9.5h4M9 9.5v5" /><path d="M13 9.5v5h4" stroke-dasharray="1.5 2" stroke-width="1.4"/></svg><span>Missing mark</span></button>
       </div>
     </div>
     <input type="file" id="insIn" accept="image/*,.tif,.tiff,.bmp" hidden>
@@ -335,6 +349,31 @@ button,input,select{font:inherit;color:inherit}
   <label class="fl">Package body is on the<select id="lRoot" class="tin"><option value="auto">Auto (where the lead meets the box edge)</option><option value="bottom">Bottom of the box</option><option value="top">Top of the box</option><option value="left">Left of the box</option><option value="right">Right of the box</option></select></label>
   <label class="fl">Lead looks<select id="lPol" class="tin"><option value="auto">Auto</option><option value="bright">Bright on a darker background</option><option value="dark">Dark on a brighter background</option></select></label>
   <div class="sl"><label for="lThr">Detection threshold</label><output id="lThrO">auto</output><input type="range" id="lThr" min="2" max="98" value="50"></div>
+  </div>
+  <div id="markW" hidden class="piece">
+  <h2 style="margin-top:0">Mark defect</h2>
+  <div class="mseg" role="radiogroup" aria-label="Kind of mark defect"><button role="radio" data-mk="broken" aria-checked="false">Mark broken</button><button role="radio" data-mk="extra" aria-checked="false">Extra mark</button><button role="radio" data-mk="shift" aria-checked="false">Shift mark</button><button role="radio" data-mk="contrast" aria-checked="false">Contrast mark</button><button role="radio" data-mk="missing" aria-checked="false">Missing mark</button></div>
+  <p class="note" id="markInfo" style="margin:0 0 10px">Draw a box around the marking (text, logo or dot) on the package.</p>
+  <div class="row" style="margin-bottom:4px"><button class="btn pri" id="mApply" disabled>Apply (Enter)</button><button class="btn" id="mReset">Reset</button></div>
+  <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="mShow" checked> Show detected marks</label>
+  <div data-mfor="broken">
+    <div class="sl"><label for="mBreaks">Number of gaps</label><output id="mBreaksO">4</output><input type="range" id="mBreaks" min="1" max="40" value="4"></div>
+    <div class="sl"><label for="mGap">Gap width</label><output id="mGapO">3 px</output><input type="range" id="mGap" min="1" max="40" value="3"></div>
+  </div>
+  <div data-mfor="extra">
+    <div class="sl"><label for="mExtraN">Number of extra marks</label><output id="mExtraNO">2</output><input type="range" id="mExtraN" min="1" max="20" value="2"></div>
+    <div class="sl"><label for="mExtraL">Length (small = dot)</label><output id="mExtraLO">20 px</output><input type="range" id="mExtraL" min="2" max="200" value="20"></div>
+  </div>
+  <div data-mfor="broken extra"><button class="btn" id="mShuffle" style="width:100%;margin:-2px 0 10px">Shuffle positions</button></div>
+  <div data-mfor="shift">
+    <div class="sl"><label for="mDx">Move left / right</label><output id="mDxO">0 px</output><input type="range" id="mDx" min="-200" max="200" value="0"></div>
+    <div class="sl"><label for="mDy">Move up / down</label><output id="mDyO">0 px</output><input type="range" id="mDy" min="-200" max="200" value="0"></div>
+    <div class="sl"><label for="mAngle">Turn</label><output id="mAngleO">0°</output><input type="range" id="mAngle" min="-45" max="45" value="0"></div>
+  </div>
+  <div data-mfor="contrast"><div class="sl"><label for="mContrast">Mark contrast</label><output id="mContrastO">−50%</output><input type="range" id="mContrast" min="-100" max="150" value="-50"></div></div>
+  <div data-mfor="missing"><div class="sl"><label for="mStrength">How much is removed</label><output id="mStrengthO">100%</output><input type="range" id="mStrength" min="10" max="100" value="100"></div></div>
+  <label class="fl">Marking looks<select id="mPol" class="tin"><option value="auto">Auto</option><option value="bright">Bright on a darker surface</option><option value="dark">Dark on a brighter surface</option></select></label>
+  <div class="sl"><label for="mThr">Detection threshold</label><output id="mThrO">auto</output><input type="range" id="mThr" min="2" max="98" value="50"></div>
   </div>
   <div id="pieceW" hidden class="piece">
   <h2 style="margin-top:0">Piece settings</h2>
@@ -2166,6 +2205,147 @@ function leadInfo(pg, bx, by, bw, bh, P) {
   if (bw < 3 || bh < 3) return null;
   const r = leadAnalyse(pg, bx, by, bw, bh, P); return {length: r.length, width: Math.round(r.width * 10) / 10, thr: r.t, polarity: r.polarity, root: r.root, A: r.A, bx, by, bw, bh};
 }
+
+// ---------- mark defects (laser marking / printed text on the package) ----------
+//   find the mark pixels in a box, build a clean surface plate under them, then: break, add, shift, change contrast or remove
+function markAnalyse(pg, bx, by, bw, bh, P = {}) {
+  bx = Math.max(0, Math.round(bx)); by = Math.max(0, Math.round(by)); bw = Math.min(pg.w - bx, Math.round(bw)); bh = Math.min(pg.h - by, Math.round(bh));
+  if (bw < 3 || bh < 3) return null;
+  const n = bw * bh, L = new Float32Array(n);
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) L[y * bw + x] = leadLum(pg, bx + x, by + y);
+  const thr = P.thr != null ? P.thr : otsu(L);
+  let above = 0; for (let i = 0; i < n; i++) if (L[i] > thr) above++;
+  const polarity = P.polarity && P.polarity !== 'auto' ? P.polarity : (above <= n / 2 ? 'bright' : 'dark');   // marks are the smaller group
+  let sF = 0, nF = 0, sB = 0, nB = 0;
+  for (let i = 0; i < n; i++) { const f = polarity === 'bright' ? L[i] > thr : L[i] < thr; if (f) { sF += L[i]; nF++; } else { sB += L[i]; nB++; } }
+  const mF = nF ? sF / nF : thr, mB = nB ? sB / nB : thr, span = Math.abs(mF - mB) < .02 ? .02 * (polarity === 'bright' ? 1 : -1) : mF - mB;
+  const A = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const t = (L[i] - mB) / span; A[i] = Math.max(0, Math.min(1, (t - .3) / .4)); }
+  // characters: 8-connected pieces of the mark; specks smaller than 5 px are surface noise
+  const lab = new Int32Array(n), comps = [], st = [];
+  for (let i0 = 0; i0 < n; i0++) {
+    if (lab[i0] || A[i0] < .5) continue;
+    const id = comps.length + 1, px = []; lab[i0] = id; st.push(i0);
+    let x0 = bw, x1 = -1, y0 = bh, y1 = -1;
+    while (st.length) { const i = st.pop(), x = i % bw, y = (i / bw) | 0; px.push(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= bw || yy >= bh) continue; const j = yy * bw + xx; if (!lab[j] && A[j] >= .5) { lab[j] = id; st.push(j); } } }
+    comps.push({id, px, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1});
+  }
+  const keep = comps.filter(c => c.px.length >= 5), drop = new Set(comps.filter(c => c.px.length < 5).map(c => c.id));
+  if (drop.size) for (let i = 0; i < n; i++) if (lab[i] && drop.has(lab[i])) { A[i] = 0; }
+  for (let i = 0; i < n; i++) if (A[i] > 0 && A[i] < .5) {   // soft edge pixels only next to a kept piece
+    const x = i % bw, y = (i / bw) | 0; let near = false;
+    for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= bw || yy >= bh) continue; const j = yy * bw + xx; if (A[j] >= .5 && !drop.has(lab[j])) { near = true; break; } }
+    if (!near) A[i] = 0;
+  }
+  let area = 0, edge = 0;   // stroke width ≈ 2 · area / outline length
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const i = y * bw + x; if (A[i] < .5) continue; area++;
+    if (x === 0 || y === 0 || x === bw - 1 || y === bh - 1 || A[i - 1] < .5 || A[i + 1] < .5 || A[i - bw] < .5 || A[i + bw] < .5) edge++; }
+  const stroke = Math.max(1.5, Math.min(40, edge ? 2 * area / edge : 2));
+  return {bx, by, bw, bh, L, A, thr, polarity, mF, mB, comps: keep.map(({px, ...c}) => ({...c, n: px.length, px})), stroke, n: keep.length};
+}
+function markPlate(pg, C) {   // the package surface with the marks lifted off (onion-peel fill, smoothed, with matching grain)
+  const {w, ch, data} = pg, cc = pg.alpha ? ch - 1 : ch, {bx, by, bw, bh, A} = C, n = bw * bh;
+  const I = new Float32Array(n * cc); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) for (let c = 0; c < cc; c++) I[(y * bw + x) * cc + c] = data[((by + y) * w + bx + x) * ch + c];
+  // lift a little more than the mark itself: laser marks have a soft glow around them
+  const grow = new Uint8Array(n); for (let i = 0; i < n; i++) if (C.L && ((C.L[i] - C.mB) / ((C.mF - C.mB) || 1)) > .12 && A[i] > 0 || A[i] > .03) grow[i] = 1;
+  const core = new Uint8Array(grow), gr = Math.max(2, Math.round(C.stroke * .45));
+  for (let pass = 0; pass < gr; pass++) { const g = new Uint8Array(grow); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const i = y * bw + x; if (g[i]) continue;
+    if ((x > 0 && g[i - 1]) || (x < bw - 1 && g[i + 1]) || (y > 0 && g[i - bw]) || (y < bh - 1 && g[i + bw])) grow[i] = 1; } }
+  // fill: average of the clean surface around each lifted pixel (normalised box filter, window grows until it finds enough surface)
+  const B = new Float32Array(I), W1 = bw + 1, SK = new Float64Array(W1 * (bh + 1)), SV = Array.from({length: cc}, () => new Float64Array(W1 * (bh + 1)));
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const i = y * bw + x, k = grow[i] ? 0 : 1, o = (y + 1) * W1 + x + 1;
+    SK[o] = k + SK[o - 1] + SK[o - W1] - SK[o - W1 - 1]; for (let c = 0; c < cc; c++) SV[c][o] = k * I[i * cc + c] + SV[c][o - 1] + SV[c][o - W1] - SV[c][o - W1 - 1]; }
+  const rect = (S, x0, y0, x1, y1) => S[y1 * W1 + x1] - S[y0 * W1 + x1] - S[y1 * W1 + x0] + S[y0 * W1 + x0];
+  const r0 = Math.max(4, Math.round(C.stroke * 1.5));
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const i = y * bw + x; if (!grow[i]) continue;
+    for (let r = r0; ; r *= 2) { const x0 = Math.max(0, x - r), y0 = Math.max(0, y - r), x1 = Math.min(bw, x + r + 1), y1 = Math.min(bh, y + r + 1), k = rect(SK, x0, y0, x1, y1);
+      if (k >= Math.max(6, r * r * .15) || r > bw + bh) { for (let c = 0; c < cc; c++) B[i * cc + c] = k ? rect(SV[c], x0, y0, x1, y1) / k : I[i * cc + c]; break; } } }
+  for (let pass = 0; pass < 3; pass++) { const T = new Float32Array(B);   // soften the fill so no rings or streaks show
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const i = y * bw + x; if (!grow[i]) continue;
+      for (let c = 0; c < cc; c++) { let s = 0, k = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= bw || yy >= bh) continue; s += T[(yy * bw + xx) * cc + c]; k++; } B[i * cc + c] = s / k; } } }
+  let nd = 0, ns = 0;
+  for (let y = 1; y < bh - 1; y++) for (let x = 1; x < bw - 1; x++) { const i = y * bw + x; if (grow[i] || grow[i - 1] || grow[i + 1] || grow[i - bw] || grow[i + bw]) continue;
+    const v = I[i * cc], m = (I[(i - 1) * cc] + I[(i + 1) * cc] + I[(i - bw) * cc] + I[(i + bw) * cc]) / 4; ns += (v - m) ** 2; nd++; }
+  const sigma = nd ? Math.sqrt(ns / nd) * .85 : 0, rnd = seeded((bx * 73856093) ^ (by * 19349663) ^ (bw * 83492791) ^ bh);
+  for (let i = 0; i < n; i++) if (grow[i]) { const g = gaussOf(rnd) * sigma; for (let c = 0; c < cc; c++) B[i * cc + c] += g; }
+  return {I, B, grow, core, cc, sigma};
+}
+function seeded(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+function gaussOf(rnd) { let s = 0; for (let j = 0; j < 4; j++) s += rnd(); return (s - 2) * 1.732; }
+// P.mode: 'broken' (amount = gaps, size = gap width), 'extra' (amount = marks, size = length), 'shift' (dx, dy, angle),
+//         'contrast' (contrast %, −100 = gone … +150), 'missing' (strength %)
+function markWarp(pg, bx, by, bw, bh, P) {
+  const C = markAnalyse(pg, bx, by, bw, bh, P); if (!C) return pg;
+  if (!C.n && P.mode !== 'extra') return pg;
+  const {w, h, ch, max, kind} = pg, {I, B, grow, core, cc, sigma} = markPlate(pg, C), n = C.bw * C.bh, A = C.A, out = new pg.data.constructor(pg.data);
+  const put = (X, Y, vals) => { const o = (Y * w + X) * ch; for (let c = 0; c < cc; c++) { let v = Math.round(vals(c)); v = Math.max(0, Math.min(max, v)); out[o + c] = kind === 'bilevel' ? (v >= max / 2 ? max : 0) : v; } };
+  const box = (fn) => { for (let y = 0; y < C.bh; y++) for (let x = 0; x < C.bw; x++) { const i = y * C.bw + x; if (grow[i]) put(C.bx + x, C.by + y, c => fn(i, c)); } };
+  const rnd = seeded(((P.seed || 1) * 2654435761) ^ (C.bw * 40503) ^ C.bh);
+  const mode = P.mode || 'missing';
+  if (mode === 'missing') { const s = Math.max(0, Math.min(1, (P.strength ?? 100) / 100)); box((i, c) => I[i * cc + c] + (B[i * cc + c] - I[i * cc + c]) * s); }
+  else if (mode === 'contrast') { const k = Math.max(0, 1 + (P.contrast ?? 0) / 100); box((i, c) => B[i * cc + c] + (I[i * cc + c] - B[i * cc + c]) * k); }
+  else if (mode === 'broken') {
+    const cutZone = new Uint8Array(n); for (let y = 0; y < C.bh; y++) for (let x = 0; x < C.bw; x++) { const i = y * C.bw + x;   // the stroke and a 1 px edge, not the glow
+      if (A[i] > .03 || (x > 0 && A[i - 1] > .5) || (x < C.bw - 1 && A[i + 1] > .5) || (y > 0 && A[i - C.bw] > .5) || (y < C.bh - 1 && A[i + C.bw] > .5)) cutZone[i] = 1; }
+    const W = new Float32Array(n), cuts = Math.max(0, Math.round(P.amount ?? 4)), gw = Math.max(.5, P.size ?? 3), hl = C.stroke * 1.1 + 1;
+    const order = C.comps.map((c, q) => q).sort(() => rnd() - .5);
+    for (let k = 0; k < cuts && C.comps.length; k++) {
+      const comp = C.comps[order[k % order.length]], strong = comp.px.filter(i => A[i] > .7), pool = strong.length ? strong : comp.px;
+      const p0 = pool[Math.floor(rnd() * pool.length)], cx = p0 % C.bw + .5, cy = ((p0 / C.bw) | 0) + .5;
+      // cut straight across the stroke: the main gradient direction around the point (structure tensor)
+      let jxx = 0, jxy = 0, jyy = 0; const R2 = Math.ceil(C.stroke * 1.2) + 1, px0 = p0 % C.bw, py0 = (p0 / C.bw) | 0;
+      for (let y = Math.max(1, py0 - R2); y < Math.min(C.bh - 1, py0 + R2 + 1); y++) for (let x = Math.max(1, px0 - R2); x < Math.min(C.bw - 1, px0 + R2 + 1); x++) {
+        const gx = A[y * C.bw + x + 1] - A[y * C.bw + x - 1], gy = A[(y + 1) * C.bw + x] - A[(y - 1) * C.bw + x]; jxx += gx * gx; jxy += gx * gy; jyy += gy * gy; }
+      const th = jxx + jyy > 1e-6 ? .5 * Math.atan2(2 * jxy, jxx - jyy) + (rnd() - .5) * .3 : rnd() * Math.PI, ux = Math.cos(th), uy = Math.sin(th);
+      const r = Math.ceil(hl + gw + 2);
+      for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(C.bh, cy + r); y++) for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(C.bw, cx + r); x++) {
+        const dx = x + .5 - cx, dy = y + .5 - cy, along = Math.abs(dx * ux + dy * uy), across = Math.abs(-dx * uy + dy * ux);
+        const i = y * C.bw + x; if (!cutZone[i]) continue; const wgt = Math.max(0, Math.min(1, gw / 2 + .5 - across)) * Math.max(0, Math.min(1, hl + .5 - along)); if (wgt > W[i]) W[i] = wgt; }
+    }
+    box((i, c) => I[i * cc + c] + (B[i * cc + c] - I[i * cc + c]) * W[i]);
+  }
+  else if (mode === 'shift') {
+    const dx = P.dx || 0, dy = P.dy || 0, an = (P.angle || 0) * Math.PI / 180, ca = Math.cos(an), sa = Math.sin(an);
+    let mx0 = C.bw, my0 = C.bh, mx1 = 0, my1 = 0; for (const c of C.comps) { mx0 = Math.min(mx0, c.x); my0 = Math.min(my0, c.y); mx1 = Math.max(mx1, c.x + c.w); my1 = Math.max(my1, c.y + c.h); }
+    const ox = C.bx + (mx0 + mx1) / 2, oy = C.by + (my0 + my1) / 2;   // turn around the middle of the marking
+    box((i, c) => B[i * cc + c]);
+    const R = Math.hypot(C.bw, C.bh) / 2 + 2, X0 = Math.max(0, Math.floor(ox + dx - R)), X1 = Math.min(w, Math.ceil(ox + dx + R)), Y0 = Math.max(0, Math.floor(oy + dy - R)), Y1 = Math.min(h, Math.ceil(oy + dy + R));
+    const samp = (arr, nc, X, Y, c) => { const xf = Math.min(C.bw - 1.001, Math.max(0, X)), yf = Math.min(C.bh - 1.001, Math.max(0, Y)), xi = Math.floor(xf), yi = Math.floor(yf), fx = xf - xi, fy = yf - yi, g = (xx, yy) => arr[(yy * C.bw + xx) * nc + c];
+      return (g(xi, yi) * (1 - fx) + g(xi + 1, yi) * fx) * (1 - fy) + (g(xi, yi + 1) * (1 - fx) + g(xi + 1, yi + 1) * fx) * fy; };
+    for (let Y = Y0; Y < Y1; Y++) for (let X = X0; X < X1; X++) {
+      const qx = X + .5 - ox - dx, qy = Y + .5 - oy - dy, sx = ca * qx + sa * qy + ox - C.bx - .5, sy = -sa * qx + ca * qy + oy - C.by - .5;
+      if (sx < -.5 || sy < -.5 || sx > C.bw - .5 || sy > C.bh - .5) continue;
+      const a = samp(A, 1, sx, sy, 0); if (a <= .01) continue;
+      const o = (Y * w + X) * ch, cur = c => out[o + c];
+      put(X, Y, c => cur(c) * (1 - a) + samp(I, cc, sx, sy, c) * a);
+    }
+  }
+  else if (mode === 'extra') {
+    const W = new Float32Array(n), count = Math.max(0, Math.round(P.amount ?? 2)), len = Math.max(1, P.size ?? 20), sw = C.stroke;
+    const strong = []; for (let i = 0; i < n; i++) if (A[i] > .8) strong.push(i);
+    const ink = new Float64Array(cc); if (strong.length) { for (const i of strong) for (let c = 0; c < cc; c++) ink[c] += I[i * cc + c]; for (let c = 0; c < cc; c++) ink[c] /= strong.length; }
+    else for (let c = 0; c < cc; c++) ink[c] = (C.polarity === 'dark' ? .12 : .88) * max;
+    for (let k = 0; k < count; k++) {
+      let x = rnd() * C.bw, y = rnd() * C.bh; if (strong.length && rnd() < .7) { const p0 = strong[Math.floor(rnd() * strong.length)]; x = p0 % C.bw + (rnd() - .5) * len * 1.2; y = ((p0 / C.bw) | 0) + (rnd() - .5) * len * 1.2; }
+      x = Math.max(sw, Math.min(C.bw - sw, x)); y = Math.max(sw, Math.min(C.bh - sw, y));
+      const pts = [[x, y]], segs = len < sw * 2.5 ? 0 : 1 + Math.floor(rnd() * 2); let th = rnd() * Math.PI * 2;
+      for (let s = 0; s < segs; s++) { const L2 = len / segs; x += Math.cos(th) * L2; y += Math.sin(th) * L2; x = Math.max(1, Math.min(C.bw - 1, x)); y = Math.max(1, Math.min(C.bh - 1, y)); pts.push([x, y]); th += (rnd() - .5) * 2.2; }
+      const half = sw * (.35 + .25 * rnd()) + (segs ? 0 : len / 2 - sw / 2) * (segs ? 0 : 1);
+      for (let yy = 0; yy < C.bh; yy++) for (let xx = 0; xx < C.bw; xx++) {
+        let d = 1e9; const px = xx + .5, py = yy + .5;
+        if (pts.length === 1) d = Math.hypot(px - pts[0][0], py - pts[0][1]);
+        else for (let s = 1; s < pts.length; s++) { const [ax, ay] = pts[s - 1], [qx, qy] = pts[s], vx = qx - ax, vy = qy - ay, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L2)); d = Math.min(d, Math.hypot(px - ax - t * vx, py - ay - t * vy)); }
+        const wgt = Math.max(0, Math.min(1, half + .5 - d)); const i = yy * C.bw + xx; if (wgt > W[i]) W[i] = wgt;
+      }
+    }
+    const rg = seeded(C.bw * 7 + C.bh * 13 + (P.seed || 1));
+    for (let y = 0; y < C.bh; y++) for (let x = 0; x < C.bw; x++) { const i = y * C.bw + x; if (W[i] <= 0) continue; const g = gaussOf(rg) * sigma;
+      put(C.bx + x, C.by + y, c => { const cur = I[i * cc + c]; return cur + (ink[c] + g - cur) * W[i]; }); }
+  }
+  return {...pg, data: out};
+}
+function markInfo(pg, bx, by, bw, bh, P) { const C = markAnalyse(pg, bx, by, bw, bh, P); return C && {bx: C.bx, by: C.by, bw: C.bw, bh: C.bh, A: C.A, thr: C.thr, polarity: C.polarity, stroke: C.stroke, n: C.n, comps: C.comps.map(({px, ...c}) => c)}; }
 function pick(pg, x, y) { const p = toRGBA(crop(pg, x, y, 1, 1)); return [p[0], p[1], p[2]]; }
 
 /* ---------- preview ---------- */
@@ -2411,7 +2591,7 @@ async function save(pages, opts = {}) {
   return {bytes: out, warnings: [...new Set(warnings)]};
 }
 
-const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
+const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TiffCore = api;
 })(typeof self !== 'undefined' ? self : globalThis);
 
@@ -2610,6 +2790,10 @@ function applyStep(p, st) {
     const k = p.w / (st.refW || p.w), P = {...st.P, pitch: st.P.pitch * k, length: st.P.length * k, width: st.P.width * k};
     return TC.leadWarp(p, st.fx * p.w, st.fy * p.h, st.fw * p.w, st.fh * p.h, P);
   }
+  if (st.op === 'mark') {
+    const k = p.w / (st.refW || p.w), P = {...st.P, size: (st.P.size || 0) * k, dx: (st.P.dx || 0) * k, dy: (st.P.dy || 0) * k};
+    return TC.markWarp(p, st.fx * p.w, st.fy * p.h, st.fw * p.w, st.fh * p.h, P);
+  }
   if (st.op === 'paint') {
     const size = Math.max(1, st.s.sizeF * p.w), s2 = {...st.s, size, font: `${st.s.bold ? 'bold ' : ''}${size}px ${st.s.fam}`};
     const m = maskFor(p, s2, st.pts.map(q => [q[0] * p.w, q[1] * p.h]));
@@ -2626,6 +2810,9 @@ function stepLabel(st) {
   if (st.op === 'resize') return st.keep ? `Resize to ${st.w} px wide` : `Resize to ${st.w} × ${st.h} px`;
   if (st.op === 'crop') return `Crop to ${pc(st.fw)} × ${pc(st.fh)} from ${pc(st.fx)}, ${pc(st.fy)}`;
   if (st.op === 'fill') return `Fill ${hex(st.rgb)} at ${pc(st.fx)}, ${pc(st.fy)}`;
+  if (st.op === 'mark') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), at = ` at ${pc(st.fx)}, ${pc(st.fy)}`;
+    return {broken: `Mark broken: ${q.amount} gaps of ${Math.round(q.size)} px`, extra: `Extra mark: ${q.amount} × ${Math.round(q.size)} px`, shift: `Shift mark ${sg(q.dx)}, ${sg(q.dy)} px${q.angle ? ', ' + sg(q.angle) + '°' : ''}`,
+      contrast: `Contrast mark ${sg(q.contrast)}%`, missing: `Missing mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
   if (st.op === 'lead' || st.op === 'leads') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), parts = [];
     if (q.pitch) parts.push(q.rigid ? `pitch shift ${sg(q.pitch)} px` : `pitch bend ${sg(q.pitch)} px`); if (q.length) parts.push(`length ${sg(q.length)} px`); if (q.skew) parts.push(`skew ${sg(q.skew)}° at ${Math.round((q.bendAt ?? .25) * 100)}%`); if (q.width) parts.push(`width ${sg(q.width)} px`);
     return st.op === 'leads' ? `Lead defect on ${st.boxes.length} leads at ${pc(st.boxes[0].fx)}, ${pc(st.boxes[0].fy)}: ${parts.join(', ') || 'no change'}` : `Lead defect at ${pc(st.fx)}, ${pc(st.fy)}: ${parts.join(', ') || 'no change'}`; }
@@ -2721,8 +2908,8 @@ function applyCrop() {
 /* ---------- paint tools ---------- */
 const ov = $('ov'), octx = ov.getContext('2d');
 const SW = ['#000000','#ffffff','#7f7f7f','#e8452c','#f28c28','#f7e463','#3fae49','#4fc1c6','#3b4fd8','#8e4fd8','#e85aa8','#8b5a2b'];
-const KEYS = {k: 'lead', s: 'select', b: 'brush', e: 'eraser', l: 'line', r: 'rect', o: 'ellipse', g: 'fill', t: 'text', i: 'pick', c: 'select'};
-const HINT = {lead: 'Choose “All leads in the box” to bend a whole row together, or “One lead”. Draw the box from the body edge past the tips, move the sliders, then press Enter.', select: 'Choose a shape in the bar over the image and draw the area. Drag inside it to move those pixels (hold Alt to move a copy). Or use Crop, Copy, Cut or Delete. Paste puts the copy on the image as a piece you can move and resize; press Enter to apply it.', brush: 'Drag to draw with the pen.', eraser: 'Drag to erase to white (or to transparent if the image has transparency).',
+const KEYS = {m: 'mark', k: 'lead', s: 'select', b: 'brush', e: 'eraser', l: 'line', r: 'rect', o: 'ellipse', g: 'fill', t: 'text', i: 'pick', c: 'select'};
+const HINT = {mark: 'Pick the kind of mark defect, then draw a box around the marking. Adjust the sliders and press Enter.', lead: 'Choose “All leads in the box” to bend a whole row together, or “One lead”. Draw the box from the body edge past the tips, move the sliders, then press Enter.', select: 'Choose a shape in the bar over the image and draw the area. Drag inside it to move those pixels (hold Alt to move a copy). Or use Crop, Copy, Cut or Delete. Paste puts the copy on the image as a piece you can move and resize; press Enter to apply it.', brush: 'Drag to draw with the pen.', eraser: 'Drag to erase to white (or to transparent if the image has transparency).',
   arrow: 'Drag from the tail to the point. Hold Shift for straight angles. You can still move and resize it afterwards.', rrect: 'Drag to draw. Hold Shift for equal sides.', tri: 'Drag to draw. Hold Shift for equal sides.', rtri: 'Drag to draw. Hold Shift for equal sides.', diamond: 'Drag to draw. Hold Shift for equal sides.', pent: 'Drag to draw. Hold Shift for equal sides.', hex: 'Drag to draw. Hold Shift for equal sides.', star: 'Drag to draw. Hold Shift for equal sides.', cross: 'Drag to draw. Hold Shift for equal sides.', heart: 'Drag to draw. Hold Shift for equal sides.',
   line: 'Drag from start to end. Hold Shift for straight angles. You can still move and resize it afterwards.', rect: 'Drag to draw a rectangle. Hold Shift for a square. You can still move and resize it afterwards.',
   ellipse: 'Drag to draw an ellipse. Hold Shift for a circle. You can still move and resize it afterwards.', fill: 'Click an area to fill it with the colour.',
@@ -2758,7 +2945,7 @@ function togglePalette(open) { const o = open ?? $('ppop').hidden; $('ppop').hid
 $('pchip').addEventListener('click', e => { e.stopPropagation(); togglePsz(false); togglePalette(); });
 $('ppop').addEventListener('click', e => e.stopPropagation());
 document.addEventListener('click', () => { if (!$('ppop').hidden) togglePalette(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (!$('ppop').hidden || !$('shapeMenu').hidden || !$('pszPop').hidden || !$('leadMenu').hidden || !$('pkgMenu').hidden)) { togglePalette(false); toggleShapes(false); togglePsz(false); toggleLeadMenu(false); togglePkgMenu(false); e.stopPropagation(); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (!$('ppop').hidden || !$('shapeMenu').hidden || !$('pszPop').hidden || !$('leadMenu').hidden || !$('pkgMenu').hidden || !$('markMenu').hidden)) { togglePalette(false); toggleShapes(false); togglePsz(false); toggleLeadMenu(false); togglePkgMenu(false); toggleMarkMenu(false); e.stopPropagation(); } }, true);
 $('sw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { $('col').value = b.dataset.c; markSwatch(); syncObj(); togglePalette(false); if (!tool || tool === 'eraser' || tool === 'pick' || tool === 'crop') setTool('brush'); } });
 $('col').addEventListener('input', () => { markSwatch(); syncObj(); });
 const rgbOf = () => { const v = $('col').value; return [1, 3, 5].map(i => parseInt(v.substr(i, 2), 16)); };
@@ -2783,10 +2970,11 @@ function setTool(t) {
   $('tolW').hidden = t !== 'fill'; $('textW').hidden = t !== 'text';
   if (t !== 'select') { sel = null; selDraft = null; } selUI();
   if (t !== 'lead') { lead = null; leadDraft = null; } leadUI();
+  if (t !== 'mark') { mark = null; markDraft = null; } markUI();
   $('psizeL').textContent = t === 'text' ? 'Text' : SHAPES.includes(t) ? 'Width' : 'Size';
   $('toolOpts').hidden = !(isClosedT(t) || t === 'fill' || t === 'text');
   $('toolOptsT').textContent = SHAPE_NAMES[t] || {fill: 'Fill bucket', text: 'Text'}[t] || 'Tool options';
-  $('shapeBtn').setAttribute('aria-pressed', SHAPES.includes(t)); $('leadBtn').setAttribute('aria-pressed', t === 'lead'); if (SHAPES.includes(t)) setShapeIcon(t);
+  $('shapeBtn').setAttribute('aria-pressed', SHAPES.includes(t)); $('leadBtn').setAttribute('aria-pressed', t === 'lead'); $('markBtn').setAttribute('aria-pressed', t === 'mark'); if (SHAPES.includes(t)) setShapeIcon(t);
   const pg = doc.pages[page], grey = pg.kind === 'gray' ? ' This image is greyscale, so colours are painted as shades of grey.' : pg.kind === 'bilevel' ? ' This image is black & white, so colours become black or white.' : pg.kind === 'palette' ? ' This image uses a colour palette, so paint is matched to the nearest palette colour.' : '';
   $('phint').textContent = t && t !== 'crop' ? HINT[t] + grey : 'Pick a tool in the toolbar, then draw on the image.';
 }
@@ -2857,6 +3045,7 @@ function drawOv() {
   }
   if (sel && tool === 'select') drawSel(k);
   if (tool === 'lead') drawLead(k);
+  if (tool === 'mark') drawMark(k);
   if (stroke) shape(octx, stroke.s, stroke.pts);
   else if (hover && tool === 'text' && !obj) shape(octx, spec(), [hover]);
   else if (hover && (tool === 'brush' || tool === 'eraser')) {   // brush outline
@@ -3210,6 +3399,7 @@ view.addEventListener('pointerdown', e => {
   if (tool === 'text') { $('ptext').value = ''; newObj('text', [pt]); openTextEdit(); return; }
   if (tool === 'select') { selDown(e, pt); if (selDraft) selDraft.down = true; return; }
   if (tool === 'lead') { lead = null; leadDraft = {a: pt}; leadUI(); drawOv(); return; }
+  if (tool === 'mark') { mark = null; markDraft = {a: pt}; markUI(); drawOv(); return; }
   stroke = {s: spec(), pts: [pt]}; drawOv();
 });
 view.addEventListener('pointermove', e => {
@@ -3218,6 +3408,7 @@ view.addEventListener('pointermove', e => {
   const pt = toImg(e);
   if (objDrag) { dragObj(pt, e.shiftKey); return; }
   if (tool === 'select' && selMove(e, pt)) return;
+  if (tool === 'mark') { if (markDraft) { const pg = doc.pages[page]; markDraft.b = [Math.max(0, Math.min(pg.w, pt[0])), Math.max(0, Math.min(pg.h, pt[1]))]; drawOv(); } return; }
   if (tool === 'lead') { if (leadDraft) { const pg = doc.pages[page]; leadDraft.b = [Math.max(0, Math.min(pg.w, pt[0])), Math.max(0, Math.min(pg.h, pt[1]))]; drawOv(); } return; }
   if (tool === 'select' && !obj) view.style.cursor = sel && inSel(pt) ? (e.altKey ? 'copy' : 'move') : '';
   if (obj && !stroke) { const h = hitObj(pt); view.style.cursor = h ? CURSOR[h] : ''; if (!h && tool === 'text') { hover = null; } }
@@ -3231,6 +3422,12 @@ view.addEventListener('pointerup', () => {
   if (tool === 'crop') { dragFrom = null; return; }
   if (objDrag) { objDrag = null; if (obj && obj.tool === 'text') openTextEdit(); return; }
   if (tool === 'select' && selUp()) return;
+  if (tool === 'mark' && markDraft) {
+    const d = markDraft; markDraft = null;
+    if (d.b) { const x = Math.round(Math.min(d.a[0], d.b[0])), y = Math.round(Math.min(d.a[1], d.b[1])), w = Math.round(Math.abs(d.b[0] - d.a[0])), h = Math.round(Math.abs(d.b[1] - d.a[1]));
+      if (w >= 4 && h >= 4) { clearMarkSettings(); mark = {box: {x, y, w, h}, seed: 1}; updateMark(); } }
+    markUI(); drawOv(); return;
+  }
   if (tool === 'lead' && leadDraft) {
     const d = leadDraft; leadDraft = null;
     if (d.b) { const x = Math.round(Math.min(d.a[0], d.b[0])), y = Math.round(Math.min(d.a[1], d.b[1])), w = Math.round(Math.abs(d.b[0] - d.a[0])), h = Math.round(Math.abs(d.b[1] - d.a[1]));
@@ -3572,6 +3769,89 @@ $('sTpl').onclick = saveSelTpl;
 tplInit();
 
 
+/* ---------- mark defects (broken, extra, shift, contrast, missing) ---------- */
+let mark = null, markDraft = null, markRaf = 0, markMode = 'broken';
+try { markMode = localStorage.getItem('tiffEditorMarkMode') || 'broken'; } catch (e) {}
+const MARK_NAMES = {broken: 'Mark broken', extra: 'Extra mark', shift: 'Shift mark', contrast: 'Contrast mark', missing: 'Missing mark'};
+function markParams() {
+  return {mode: markMode, polarity: $('mPol').value, thr: mark && mark.manualThr ? +$('mThr').value / 100 : null, seed: mark ? mark.seed : 1,
+    amount: markMode === 'broken' ? +$('mBreaks').value : +$('mExtraN').value, size: markMode === 'broken' ? +$('mGap').value : +$('mExtraL').value,
+    dx: +$('mDx').value, dy: +$('mDy').value, angle: +$('mAngle').value, contrast: +$('mContrast').value, strength: +$('mStrength').value};
+}
+const markActive = P => P.mode === 'shift' ? !!(P.dx || P.dy || P.angle) : P.mode === 'contrast' ? P.contrast !== 0 : true;
+function setMarkMode(m) {
+  markMode = m; try { localStorage.setItem('tiffEditorMarkMode', m); } catch (e) {}
+  document.querySelectorAll('[data-mm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mm === m));
+  if (mark) updateMark(); markUI();
+}
+function toggleMarkMenu(open) { const o = open ?? $('markMenu').hidden; $('markMenu').hidden = !o; $('markBtn').setAttribute('aria-expanded', o); }
+$('markBtn').addEventListener('click', e => { e.stopPropagation(); toggleMarkMenu(); });
+$('markMenu').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-mm]'); if (!b) return; toggleMarkMenu(false); setMarkMode(b.dataset.mm); if (tool !== 'mark') setTool('mark'); });
+document.addEventListener('click', () => { if (!$('markMenu').hidden) toggleMarkMenu(false); });
+document.querySelectorAll('[data-mk]').forEach(b => b.addEventListener('click', () => setMarkMode(b.dataset.mk)));
+function markUI() {
+  const on = !!doc && tool === 'mark'; $('markW').hidden = !on; if (!on) return;
+  document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-checked', b.dataset.mk === markMode));
+  document.querySelectorAll('[data-mfor]').forEach(d => d.hidden = !d.dataset.mfor.split(' ').includes(markMode));
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  $('mBreaksO').textContent = $('mBreaks').value; $('mGapO').textContent = $('mGap').value + ' px'; $('mExtraNO').textContent = $('mExtraN').value; $('mExtraLO').textContent = $('mExtraL').value + ' px';
+  $('mDxO').textContent = sg(+$('mDx').value) + ' px'; $('mDyO').textContent = sg(+$('mDy').value) + ' px'; $('mAngleO').textContent = sg(+$('mAngle').value) + '°';
+  $('mContrastO').textContent = sg(+$('mContrast').value) + '%'; $('mStrengthO').textContent = $('mStrength').value + '%';
+  const i = mark && mark.info, P = markParams();
+  $('mApply').disabled = !(i && (i.n || markMode === 'extra') && markActive(P));
+  if (!mark) { $('markInfo').textContent = `${MARK_NAMES[markMode]}: draw a box around the marking (text, logo or dot) on the package.`; $('mThrO').textContent = 'auto'; return; }
+  if (!i || (!i.n && markMode !== 'extra')) { $('markInfo').textContent = 'No marking found in the box. Try a bigger box, or set “Marking looks” and the threshold by hand.'; return; }
+  const what = {broken: 'Gaps are cut across the strokes. Use Shuffle for other positions.', extra: 'Extra strokes are added near the marking. Use Shuffle for other positions.', shift: 'Move the sliders to shift or turn the marking.', contrast: 'Below 0 makes the marking fainter, above 0 stronger.', missing: 'The marking in the box is removed and the surface filled in.'}[markMode];
+  $('markInfo').textContent = `Found ${i.n} ${i.polarity} mark piece${i.n === 1 ? '' : 's'} (stroke about ${Math.round(i.stroke)} px). ${what} Press Enter to apply.`;
+  if (!mark.manualThr) { $('mThr').value = Math.round(i.thr * 100); $('mThrO').textContent = 'auto (' + Math.round(i.thr * 100) + ')'; } else $('mThrO').textContent = $('mThr').value;
+}
+function updateMark() {
+  cancelAnimationFrame(markRaf);
+  markRaf = requestAnimationFrame(() => {
+    if (!mark) return;
+    const pg = doc.pages[page], b = mark.box, P = markParams();
+    mark.info = TC.markInfo(pg, b.x, b.y, b.w, b.h, P);
+    if (mark.info && (mark.info.n || P.mode === 'extra') && markActive(P)) {
+      const m = Math.ceil(Math.abs(P.dx) + Math.abs(P.dy) + (P.angle ? Math.hypot(b.w, b.h) / 2 : 0) + 6);
+      const x0 = Math.max(0, b.x - m), y0 = Math.max(0, b.y - m), x1 = Math.min(pg.w, b.x + b.w + m), y1 = Math.min(pg.h, b.y + b.h + m);
+      const sub = TC.crop(pg, x0, y0, x1 - x0, y1 - y0), wp = TC.markWarp(sub, b.x - x0, b.y - y0, b.w, b.h, P);
+      const cv = document.createElement('canvas'); cv.width = wp.w; cv.height = wp.h; cv.getContext('2d').putImageData(new ImageData(TC.toRGBA(wp), wp.w, wp.h), 0, 0);
+      mark.prev = {canvas: cv, x: x0, y: y0};
+    } else mark.prev = null;
+    markUI(); drawOv();
+  });
+}
+function drawMark(k) {
+  const r = ov.width / Math.max(1, view.clientWidth);
+  octx.save(); octx.globalAlpha = 1;
+  const b = mark ? mark.box : markDraft && markDraft.b ? {x: Math.min(markDraft.a[0], markDraft.b[0]), y: Math.min(markDraft.a[1], markDraft.b[1]), w: Math.abs(markDraft.b[0] - markDraft.a[0]), h: Math.abs(markDraft.b[1] - markDraft.a[1])} : null;
+  if (mark && mark.prev) { octx.imageSmoothingEnabled = false; octx.drawImage(mark.prev.canvas, mark.prev.x, mark.prev.y); }
+  if (mark && mark.info && $('mShow').checked) { octx.lineWidth = 1 * r / k; octx.strokeStyle = '#4fc1c6aa'; for (const c of mark.info.comps) octx.strokeRect(mark.info.bx + c.x - 1, mark.info.by + c.y - 1, c.w + 2, c.h + 2); }
+  if (b) { octx.lineWidth = 1.5 * r / k; octx.setLineDash([6 * r / k, 4 * r / k]); octx.strokeStyle = '#f7e463'; octx.strokeRect(b.x, b.y, b.w, b.h); octx.setLineDash([]); }
+  octx.restore();
+}
+function applyMark() {
+  if (!mark || !mark.info) return;
+  const pg = doc.pages[page], b = mark.box, P = markParams();
+  if (!markActive(P)) return msg('warn', 'Move a slider first.');
+  if (!mark.info.n && P.mode !== 'extra') return;
+  const st = {op: 'mark', fx: b.x / pg.w, fy: b.y / pg.h, fw: b.w / pg.w, fh: b.h / pg.h, refW: pg.w, P: {...P, thr: mark.manualThr ? P.thr : null}};
+  mark = null; edit(st, {only: true}); markUI();
+  msg('ok', `${MARK_NAMES[P.mode]} applied. Draw another box to continue, or Undo to take it back.`);
+}
+function clearMarkSettings() {
+  $('mBreaks').value = 4; $('mGap').value = 3; $('mExtraN').value = 2; $('mExtraL').value = 20; $('mDx').value = 0; $('mDy').value = 0; $('mAngle').value = 0;
+  $('mContrast').value = -50; $('mStrength').value = 100; $('mPol').value = 'auto'; $('mThr').value = 50;
+}
+$('mApply').onclick = applyMark;
+$('mReset').onclick = () => { clearMarkSettings(); if (mark) { mark.manualThr = false; mark.seed = 1; updateMark(); } markUI(); };
+$('mShuffle').onclick = () => { if (!mark) return; mark.seed = (mark.seed || 1) + 1; updateMark(); };
+['mBreaks', 'mGap', 'mExtraN', 'mExtraL', 'mDx', 'mDy', 'mAngle', 'mContrast', 'mStrength'].forEach(id => $(id).addEventListener('input', () => { markUI(); if (mark) updateMark(); }));
+$('mPol').addEventListener('change', () => { if (mark) updateMark(); markUI(); });
+$('mThr').addEventListener('input', () => { if (mark) { mark.manualThr = true; updateMark(); } });
+$('mShow').addEventListener('change', drawOv);
+setMarkMode(markMode);
+
 /* ---------- lead defects (pitch, length, skew, width) ---------- */
 let lead = null, leadDraft = null, leadRaf = 0, leadMode = 'multi';
 try { leadMode = localStorage.getItem('tiffEditorLeadMode') || 'multi'; } catch (e) {}   // lead: {box, info, prev:{canvas,x,y,w,h}}
@@ -3842,6 +4122,8 @@ document.addEventListener('keydown', e => {
   else if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(); }
   else if (mod && e.key.toLowerCase() === 'v') { clearTimeout(pasteTimer); pasteTimer = setTimeout(() => clip ? pasteClip(clip) : null, 120); }   // the paste event normally handles it
   else if (sel && !obj && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); deleteSel(); }
+  else if (tool === 'mark' && mark && e.key === 'Enter') { e.preventDefault(); applyMark(); }
+  else if (tool === 'mark' && mark && e.key === 'Escape') { mark = null; markUI(); drawOv(); }
   else if (tool === 'lead' && lead && e.key === 'Enter') { e.preventDefault(); applyLead(); }
   else if (tool === 'lead' && lead && e.key === 'Escape') { lead = null; leadUI(); drawOv(); }
   else if (selDraft && e.key === 'Enter') { e.preventDefault(); if (selDraft.mode === 'poly' && selDraft.pts.length >= 3) finishSel('poly', selDraft.pts); }
