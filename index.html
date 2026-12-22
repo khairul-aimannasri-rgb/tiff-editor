@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612221954; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612221959; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -334,6 +334,8 @@ button,input,select{font:inherit;color:inherit}
   <div class="sl" id="pTolW"><label for="pTol">Background tolerance</label><output id="pTolO">40</output><input type="range" id="pTol" min="0" max="200" value="40"></div>
   <div class="sl"><label for="pFeather">Soften edges</label><output id="pFeatherO">0 px</output><input type="range" id="pFeather" min="0" max="30" value="0"></div>
   <div class="sl"><label for="pAngle">Rotate</label><output id="pAngleO">0°</output><input type="range" id="pAngle" min="-180" max="180" value="0"></div>
+  <div class="row" style="margin:-2px 0 8px"><button class="btn" data-prot="-90" title="Rotate 90° left">⟲ 90°</button><button class="btn" data-prot="90" title="Rotate 90° right">⟳ 90°</button><button class="btn" data-prot="180" title="Turn upside down">180°</button><button class="btn" data-prot="0" title="Back to 0°">0°</button></div>
+  <p class="hint" style="margin:0 0 10px">Or drag the round handle above the piece. Shift snaps to 15°. Keys: [ and ].</p>
   <div class="sl"><label for="pStr">Strength</label><output id="pStrO">100%</output><input type="range" id="pStr" min="5" max="100" value="100"></div>
   <label class="fl">Save this piece as a template<div class="row"><input id="tplName" class="tin" placeholder="Name, e.g. Crack long" maxlength="60"><button class="btn" id="tplSave" style="flex:none">Save</button></div></label>
   </div>
@@ -2886,7 +2888,9 @@ function objHandles(o) {
   if (isLineT(o.tool)) return [['a', o.pts[0]], ['b', o.pts[1]]];
   const B = objBox(o), mx = (B.x0 + B.x1) / 2, my = (B.y0 + B.y1) / 2;
   const c = [['nw', [B.x0, B.y0]], ['ne', [B.x1, B.y0]], ['se', [B.x1, B.y1]], ['sw', [B.x0, B.y1]]];
-  return o.tool === 'text' ? c : c.concat([['n', [mx, B.y0]], ['e', [B.x1, my]], ['s', [mx, B.y1]], ['w', [B.x0, my]]]);
+  const all = o.tool === 'text' ? c : c.concat([['n', [mx, B.y0]], ['e', [B.x1, my]], ['s', [mx, B.y1]], ['w', [B.x0, my]]]);
+  if (o.tool === 'image' && doc) all.unshift(['rot', [mx, B.y0 - 30 / (view.clientWidth / doc.pages[page].w)]]);   // round handle: drag to rotate
+  return all;
 }
 function drawHandles(k) {
   const r = ov.width / Math.max(1, view.clientWidth), B = objBox(obj), pad = obj.tool === 'text' ? 3 / (k / r) : obj.size / 2;
@@ -2896,7 +2900,14 @@ function drawHandles(k) {
     octx.strokeRect((B.x0 - pad) * k, (B.y0 - pad) * k, (B.x1 - B.x0 + 2 * pad) * k, (B.y1 - B.y0 + 2 * pad) * k); octx.setLineDash([]);
   }
   const hs = 5 * r;
-  for (const [, q] of objHandles(obj)) { octx.fillStyle = '#ffffff'; octx.strokeStyle = '#0b1433'; octx.lineWidth = 1.5 * r;
+  for (const [id, q] of objHandles(obj)) { octx.fillStyle = '#ffffff'; octx.strokeStyle = '#0b1433'; octx.lineWidth = 1.5 * r;
+    if (id === 'rot') {
+      octx.save(); octx.strokeStyle = '#f7e463'; octx.lineWidth = 1.5 * r; octx.beginPath(); octx.moveTo(q[0] * k, q[1] * k + hs * 1.4); octx.lineTo(q[0] * k, B.y0 * k); octx.stroke(); octx.restore();
+      octx.beginPath(); octx.arc(q[0] * k, q[1] * k, hs * 1.4, 0, Math.PI * 2); octx.fillStyle = '#f7e463'; octx.fill(); octx.stroke();
+      octx.beginPath(); octx.arc(q[0] * k, q[1] * k, hs * .7, -2.6, 1.2); octx.strokeStyle = '#0b1433'; octx.lineWidth = 1.3 * r; octx.stroke();   // little turn arrow
+      if (objDrag && objDrag.mode === 'rot') { octx.font = `${12 * r}px system-ui,sans-serif`; octx.fillStyle = '#f7e463'; octx.fillText(obj.opts.angle + '°', q[0] * k + hs * 2.4, q[1] * k + 4 * r); }
+      continue;
+    }
     octx.beginPath(); octx.rect(q[0] * k - hs, q[1] * k - hs, hs * 2, hs * 2); octx.fill(); octx.stroke(); }
   octx.restore();
 }
@@ -2912,9 +2923,16 @@ function hitObj(pt) {
   const B = objBox(obj), m = Math.max(tol, obj.tool === 'text' || obj.tool === 'image' ? 0 : obj.size / 2);
   return pt[0] >= B.x0 - m && pt[0] <= B.x1 + m && pt[1] >= B.y0 - m && pt[1] <= B.y1 + m ? 'move' : null;
 }
-const CURSOR = {move: 'move', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', a: 'crosshair', b: 'crosshair'};
+const CURSOR = {rot: 'grab', move: 'move', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', a: 'crosshair', b: 'crosshair'};
 function dragObj(pt, shift) {
   const {mode, from, o0} = objDrag, o = obj;
+  if (mode === 'rot') {   // turn the piece around its centre; Shift snaps to 15°
+    const B = objBox(o0), cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, deg = q => Math.atan2(q[1] - cy, q[0] - cx) * 180 / Math.PI;
+    if (objDrag.a0 === undefined) { objDrag.a0 = deg(from); objDrag.ang0 = o.opts.angle || 0; }
+    let a = objDrag.ang0 + (deg(pt) - objDrag.a0); if (shift) a = Math.round(a / 15) * 15;
+    a = Math.round(((a + 540) % 360) - 180); if (a !== o.opts.angle) { o.opts.angle = a; pieceUI(); rebuildPiece(); }
+    view.style.cursor = 'grabbing'; return;
+  }
   if (mode === 'move') { const dx = pt[0] - from[0], dy = pt[1] - from[1]; o.pts = o0.pts.map(q => [q[0] + dx, q[1] + dy]); }
   else if (isLineT(o.tool)) { const i = mode === 'a' ? 0 : 1, other = o0.pts[1 - i]; o.pts = o0.pts.slice(); o.pts[i] = shift ? constrain(other, pt, 'line') : pt; }
   else if (o.tool === 'text') {
@@ -3307,6 +3325,8 @@ addEventListener('keydown', e => {
 const pieceDefaults = () => ({blend: 'normal', bg: 'none', tol: 40, feather: 0, angle: 0});
 const pieceIdentity = o => !o.opts || (o.opts.blend === 'normal' && o.opts.bg === 'none' && !o.opts.feather && !o.opts.angle);
 function processPiece(o) {   // background removal, soft edges and rotation, on an RGBA copy
+  const baseKey = JSON.stringify([o.opts.bg, o.opts.tol, o.opts.feather]);
+  if (o._base && o._base.key === baseKey && o._base.clip === o.clip) return rotatePiece(o._base.canvas, o.opts.angle);
   const c = o.clip, w = c.w, h = c.h, px = TC.toRGBA(c), op = o.opts, n = w * h;
   if (c.mask) for (let i = 0; i < n; i++) if (!c.mask[i]) px[i * 4 + 3] = 0;
   if (op.bg !== 'none') {
@@ -3328,6 +3348,11 @@ function processPiece(o) {   // background removal, soft edges and rotation, on 
     for (let i = 0; i < n; i++) px[i * 4 + 3] = Math.min(px[i * 4 + 3], Math.round(A[i]));
   }
   const src = document.createElement('canvas'); src.width = w; src.height = h; src.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
+  o._base = {key: baseKey, canvas: src, clip: c};
+  return rotatePiece(src, op.angle);
+}
+function rotatePiece(src, angle) {
+  const w = src.width, h = src.height, op = {angle};
   if (!op.angle) return src;
   const rad = op.angle * Math.PI / 180, W = Math.ceil(Math.abs(w * Math.cos(rad)) + Math.abs(h * Math.sin(rad))), H = Math.ceil(Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad)));
   const out = document.createElement('canvas'); out.width = W; out.height = H;
@@ -3350,6 +3375,11 @@ function pieceUI() {
 }
 [['pBlend', 'blend', v => v], ['pBg', 'bg', v => v], ['pTol', 'tol', Number], ['pFeather', 'feather', Number], ['pAngle', 'angle', Number]].forEach(([id, key, cv]) =>
   $(id).addEventListener('input', () => { if (!obj || obj.tool !== 'image') return; obj.opts[key] = cv($(id).value); pieceUI(); if (key === 'blend') drawOv(); else rebuildPiece(); }));
+window.__tiffDebug = () => ({angle: obj && obj.opts ? obj.opts.angle : null, B: obj && objBox(obj), H: obj && objHandles(obj), pw: doc && doc.pages[page].w});   // used by automated tests
+document.querySelectorAll('[data-prot]').forEach(b => b.addEventListener('click', () => {
+  if (!obj || obj.tool !== 'image') return; const d = +b.dataset.prot;
+  obj.opts.angle = d === 0 ? 0 : Math.round((((obj.opts.angle || 0) + d + 540) % 360) - 180); pieceUI(); rebuildPiece();
+}));
 $('pStr').addEventListener('input', () => { if (!obj || obj.tool !== 'image') return; obj.opacity = +$('pStr').value / 100; pieceUI(); drawOv(); });
 const isTiffFile = f => /\.tiff?$/i.test(f.name) || f.type === 'image/tiff';
 async function insertFile(file) {
@@ -3784,6 +3814,9 @@ document.addEventListener('keydown', e => {
   else if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); $('file').click(); }
   else if (obj && !e.target.matches('input[type=number], input[type=text], input:not([type]), textarea') && e.key === 'Enter') { e.preventDefault(); commitObj(); }
   else if (obj && !e.target.matches('input[type=number], input[type=text], input:not([type]), textarea') && (e.key === 'Escape' || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); cancelObj(); }
+  else if (obj && obj.tool === 'image' && (e.key === '[' || e.key === ']' || e.key === '{' || e.key === '}')) {
+    e.preventDefault(); const d = (e.key === '[' || e.key === '{' ? -1 : 1) * (e.shiftKey ? 15 : 1);
+    obj.opts.angle = Math.round((((obj.opts.angle || 0) + d + 540) % 360) - 180); pieceUI(); rebuildPiece(); }
   else if (obj && !e.target.matches('input[type=number], input[type=text], input:not([type]), textarea') && e.key.startsWith('Arrow')) {
     e.preventDefault(); const d = e.shiftKey ? 10 : 1, dx = e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0, dy = e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
     obj.pts = obj.pts.map(q => [q[0] + dx, q[1] + dy]); drawOv(); }
