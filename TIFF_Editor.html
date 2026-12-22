@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612222054; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612222059; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -380,6 +380,7 @@ button,input,select{font:inherit;color:inherit}
   <label class="fl">Blend mode<select id="pBlend" class="tin">
     <option value="normal">Normal</option><option value="darken">Darken (dark defects, cracks)</option><option value="multiply">Multiply (dark, keeps texture)</option>
     <option value="lighten">Lighten (bright defects)</option><option value="screen">Screen (bright, keeps texture)</option><option value="overlay">Overlay</option><option value="difference">Difference</option></select></label>
+  <div class="sl"><label for="pBright">Brightness</label><output id="pBrightO">0</output><input type="range" id="pBright" min="-100" max="100" value="0"></div>
   <label class="fl">Remove background<select id="pBg" class="tin">
     <option value="none">Keep everything</option><option value="auto">Auto (colour at the corner)</option><option value="white">White / light background</option><option value="black">Black / dark background</option></select></label>
   <div class="sl" id="pTolW"><label for="pTol">Background tolerance</label><output id="pTolO">40</output><input type="range" id="pTol" min="0" max="200" value="40"></div>
@@ -3531,10 +3532,10 @@ addEventListener('keydown', e => {
 
 
 /* ---------- insert image (defects, cracks…) and piece settings ---------- */
-const pieceDefaults = () => ({blend: 'normal', bg: 'none', tol: 40, feather: 0, angle: 0});
-const pieceIdentity = o => !o.opts || (o.opts.blend === 'normal' && o.opts.bg === 'none' && !o.opts.feather && !o.opts.angle);
+const pieceDefaults = () => ({blend: 'normal', bg: 'none', tol: 40, feather: 0, angle: 0, bright: 0});
+const pieceIdentity = o => !o.opts || (o.opts.blend === 'normal' && o.opts.bg === 'none' && !o.opts.feather && !o.opts.angle && !o.opts.bright);
 function processPiece(o) {   // background removal, soft edges and rotation, on an RGBA copy
-  const baseKey = JSON.stringify([o.opts.bg, o.opts.tol, o.opts.feather]);
+  const baseKey = JSON.stringify([o.opts.bg, o.opts.tol, o.opts.feather, o.opts.bright || 0]);
   if (o._base && o._base.key === baseKey && o._base.clip === o.clip) return rotatePiece(o._base.canvas, o.opts.angle);
   const c = o.clip, w = c.w, h = c.h, px = TC.toRGBA(c), op = o.opts, n = w * h;
   if (c.mask) for (let i = 0; i < n; i++) if (!c.mask[i]) px[i * 4 + 3] = 0;
@@ -3555,6 +3556,10 @@ function processPiece(o) {   // background removal, soft edges and rotation, on 
         for (let y = 0; y < h; y++) { A[y * w + x] = s / (2 * r + 1); const ya = y + r + 1, yr = y - r; s += (ya < h ? T[ya * w + x] : 0) - (yr >= 0 ? T[yr * w + x] : 0); } }
     }
     for (let i = 0; i < n; i++) px[i * 4 + 3] = Math.min(px[i * 4 + 3], Math.round(A[i]));
+  }
+  if (op.bright) {   // brighter: towards white, darker: towards black
+    const b = Math.max(-1, Math.min(1, op.bright / 100));
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = px[i * 4 + c]; px[i * 4 + c] = b > 0 ? v + (255 - v) * b : v * (1 + b); }
   }
   const src = document.createElement('canvas'); src.width = w; src.height = h; src.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
   o._base = {key: baseKey, canvas: src, clip: c};
@@ -3579,10 +3584,11 @@ function pieceUI() {
   const on = !!(obj && obj.tool === 'image'); $('pieceW').hidden = !on; if (!on) return;
   const o = obj.opts;
   $('pBlend').value = o.blend; $('pBg').value = o.bg; $('pTol').value = o.tol; $('pTolO').textContent = o.tol; $('pTolW').hidden = o.bg === 'none';
+  $('pBright').value = o.bright || 0; $('pBrightO').textContent = (o.bright > 0 ? '+' : o.bright < 0 ? '−' : '') + Math.abs(o.bright || 0);
   $('pFeather').value = o.feather; $('pFeatherO').textContent = o.feather + ' px'; $('pAngle').value = o.angle; $('pAngleO').textContent = o.angle + '°';
   $('pStr').value = Math.round(obj.opacity * 100); $('pStrO').textContent = Math.round(obj.opacity * 100) + '%';
 }
-[['pBlend', 'blend', v => v], ['pBg', 'bg', v => v], ['pTol', 'tol', Number], ['pFeather', 'feather', Number], ['pAngle', 'angle', Number]].forEach(([id, key, cv]) =>
+[['pBright', 'bright', Number], ['pBlend', 'blend', v => v], ['pBg', 'bg', v => v], ['pTol', 'tol', Number], ['pFeather', 'feather', Number], ['pAngle', 'angle', Number]].forEach(([id, key, cv]) =>
   $(id).addEventListener('input', () => { if (!obj || obj.tool !== 'image') return; obj.opts[key] = cv($(id).value); pieceUI(); if (key === 'blend') drawOv(); else rebuildPiece(); }));
 window.__tiffDebug = () => ({angle: obj && obj.opts ? obj.opts.angle : null, B: obj && objBox(obj), H: obj && objHandles(obj), pw: doc && doc.pages[page].w});   // used by automated tests
 document.querySelectorAll('[data-prot]').forEach(b => b.addEventListener('click', () => {
