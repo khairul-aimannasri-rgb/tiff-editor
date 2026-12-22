@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612222103; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612222126; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -285,9 +285,9 @@ button,input,select{font:inherit;color:inherit}
 .tgrp>summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s}
 .tgrp[open]>summary::before{transform:rotate(45deg)}.tgrp>summary:hover{background:var(--panel2)}
 .tgrp>summary b{font-weight:600;font-size:14px}.tgrp>summary span{margin-left:auto;font-size:12px;color:var(--mute);background:var(--bg);border-radius:20px;padding:1px 8px}
-.tgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;padding:4px 8px 10px}
+.tgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:6px;padding:4px 8px 10px}
 .tgrid2 .tcard .pick{aspect-ratio:1}.tgrid2 .tcard .meta{padding:5px 7px;font-size:12px}.tgrid2 .tcard .meta b{font-size:12.5px}.tgrid2 .tcard .meta span{font-size:11px}
-.tgrid2 .tcard .acts button{min-height:28px;font-size:11.5px}
+.tgrid2 .tcard .acts button{min-height:28px;font-size:11px;padding:0 1px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .tgrid{display:block;min-height:80px}
 .tcard{border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
 .tcard .pick{border:0;padding:0;cursor:pointer;background:repeating-conic-gradient(#d8dbe6 0 25%,#fff 0 50%) 0 0/14px 14px;aspect-ratio:4/3;display:grid;place-items:center}
@@ -389,7 +389,10 @@ button,input,select{font:inherit;color:inherit}
   <div class="row" style="margin:-2px 0 8px"><button class="btn" data-prot="-90" title="Rotate 90° left">⟲ 90°</button><button class="btn" data-prot="90" title="Rotate 90° right">⟳ 90°</button><button class="btn" data-prot="180" title="Turn upside down">180°</button><button class="btn" data-prot="0" title="Back to 0°">0°</button></div>
   <p class="hint" style="margin:0 0 10px">Or drag the round handle above the piece. Shift snaps to 15°. Keys: [ and ].</p>
   <div class="sl"><label for="pStr">Strength</label><output id="pStrO">100%</output><input type="range" id="pStr" min="5" max="100" value="100"></div>
-  <label class="fl">Save this piece as a template<div class="row"><input id="tplName" class="tin" placeholder="Name, e.g. Crack long" maxlength="60"><button class="btn" id="tplSave" style="flex:none">Save</button></div></label>
+  <label class="fl">Save this piece as a template<input id="tplName" class="tin" placeholder="Name, e.g. Crack long" maxlength="60"></label>
+  <label class="fl">Group<select id="tplCat" class="tin"></select></label>
+  <label class="fl" id="tplCatNewW" hidden>New group name<input id="tplCatNew" class="tin" placeholder="e.g. Void, Burr, Delamination" maxlength="40"></label>
+  <button class="btn" id="tplSave" style="width:100%;margin:-4px 0 10px">Save template</button>
   </div>
   <div id="toolOpts" class="piece" hidden>
   <h2 style="margin-top:0" id="toolOptsT">Tool options</h2>
@@ -3583,7 +3586,8 @@ function rebuildPiece() {   // keep the piece's centre and scale while its setti
   drawOv();
 }
 function pieceUI() {
-  const on = !!(obj && obj.tool === 'image'); $('pieceW').hidden = !on; if (!on) return;
+  const on = !!(obj && obj.tool === 'image'), was = !$('pieceW').hidden; $('pieceW').hidden = !on; if (!on) return;
+  if (!was) fillTplCat();
   const o = obj.opts;
   $('pBlend').value = o.blend; $('pBg').value = o.bg; $('pTol').value = o.tol; $('pTolO').textContent = o.tol; $('pTolW').hidden = o.bg === 'none';
   $('pBright').value = o.bright || 0; $('pBrightO').textContent = (o.bright > 0 ? '+' : o.bright < 0 ? '−' : '') + Math.abs(o.bright || 0);
@@ -3656,7 +3660,7 @@ async function tplInit() {
     const have = byId.get(t.id);
     if (!have) { byId.set(t.id, t); idbPut(t); }   // templates built into the editor join this browser's library
     else if (t.sample && have.sample && !have.deleted && have.data !== t.data) { Object.assign(have, {w: t.w, h: t.h, data: t.data, kind: t.kind, ch: t.ch, bits: t.bits, max: t.max, alpha: t.alpha, dtype: t.dtype, mask: t.mask}); idbPut(have); }   // a built-in sample was redrawn: take the new picture
-    else if (t.cat && have.cat !== t.cat) { have.cat = t.cat; idbPut(have); }
+    else if (t.cat && have.cat !== t.cat && !have.userCat) { have.cat = t.cat; idbPut(have); }
   }
   tpls = [...byId.values()].filter(t => !t.deleted).sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -3669,6 +3673,7 @@ function tplThumb(t) {
 }
 const KINDN = {gray: 'grey', rgb: 'colour', palette: 'palette', cmyk: 'CMYK', bilevel: 'B&W'};
 function renderTpls() {
+  if (tplFilter && !tpls.some(t => (t.cat || 'My templates') === tplFilter)) { tplFilter = null; $('tplTitle').textContent = 'Package Defect'; }   // its last template moved away
   const q = $('tplSearch').value.trim().toLowerCase(), list = tpls.filter(t => (!tplFilter || (t.cat || 'My templates') === tplFilter) && (!q || t.name.toLowerCase().includes(q) || (t.cat || 'my templates').toLowerCase().includes(q))), g = $('tplGrid');
   $('tplFilter').hidden = !tplFilter; $('tplFilterName').textContent = tplFilter || '';
   $('tplNote').textContent = tpls.length ? `${tpls.length} template${tpls.length > 1 ? 's' : ''} in groups. Open a group and click a template to insert it with its saved settings.` + (STANDALONE ? ' Use “Save editor with templates” to keep them inside this editor file (for example on your thumb drive).' : '') : '';
@@ -3704,7 +3709,17 @@ function tplCard(t) {
     const del = document.createElement('button'); del.textContent = 'Delete'; del.onclick = () => {
       if (del.dataset.sure) { tpls = tpls.filter(x => x !== t); idbPut({...t, deleted: true}); renderTpls(); msg('ok', `Deleted template “${t.name}”.`); }
       else { del.dataset.sure = '1'; del.textContent = 'Sure?'; del.style.color = 'var(--warn)'; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = 'Delete'; del.style.color = ''; } }, 3000); } };
-    acts.append(ren, del); card.append(pick, meta, acts); return card;
+    const mv = document.createElement('button'); mv.textContent = 'Group'; mv.title = 'Move to another group'; mv.onclick = () => {
+      const sel = document.createElement('select'); sel.className = 'tin'; sel.style.margin = '0'; groupOptions(sel, t.cat || 'My templates');
+      const inp = document.createElement('input'); inp.className = 'tin'; inp.placeholder = 'New group name'; inp.maxLength = 40; inp.style.margin = '4px 0 0'; inp.hidden = true;
+      const box = document.createElement('div'); box.append(sel, inp); nb.replaceWith(box); sel.focus();
+      const done = v => { v = (v || '').trim().replace(/\s+/g, ' '); if (v) { v = tplGroups().find(g => g.toLowerCase() === v.toLowerCase()) || v;
+        if (v === 'My templates') delete t.cat; else t.cat = v; t.userCat = true; idbPut(t); msg('ok', `Moved “${t.name}” to ${v}.`); } renderTpls(); };
+      sel.onchange = () => { if (sel.value === '__new') { inp.hidden = false; inp.focus(); } else done(sel.value); };
+      sel.onkeydown = inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') renderTpls(); if (e.key === 'Enter' && e.target === inp) done(inp.value); };
+      inp.onblur = () => { if (inp.value.trim()) done(inp.value); };
+    };
+    acts.append(ren, mv, del); card.append(pick, meta, acts); return card;
   }
 }
 function openTpls(cat = null) { if (!doc) return; commitObj(); tplFilter = cat; $('tplTitle').textContent = cat ? 'Package Defect: ' + cat : 'Package Defect'; $('tplEmbed').hidden = !STANDALONE; $('tplSearch').value = ''; renderTpls(); $('tplModal').hidden = false; setTimeout(() => $('tplFromFile').focus(), 0); }
@@ -3714,18 +3729,39 @@ function insertTpl(t) {
   if (obj && obj.tool === 'image') { obj.inserted = t.name; obj.opts = {...pieceDefaults(), ...t.opts}; obj.opacity = t.opacity ?? 1; rebuildPiece(); pieceUI(); }
   msg('ok', `Inserted template “${t.name}” with its saved settings. Drag it into place, resize it, then press Enter.`);
 }
+function tplGroups() {   // every group in the library, built-in ones first, then the user's own
+  const set = new Set(TPL_CATS); for (const t of tpls) set.add(t.cat || 'My templates');
+  return [...set].sort((a, b) => (TPL_CATS.indexOf(a) + 1 || 99) - (TPL_CATS.indexOf(b) + 1 || 99) || a.localeCompare(b));
+}
+function groupOptions(sel, current) {
+  sel.innerHTML = ''; for (const g of tplGroups()) { const o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o); }
+  const nw = document.createElement('option'); nw.value = '__new'; nw.textContent = 'New group…'; sel.appendChild(nw);
+  sel.value = tplGroups().includes(current) ? current : 'My templates';
+}
+let tplCatLast = 'My templates'; try { tplCatLast = localStorage.getItem('tiffEditorTplCat') || 'My templates'; } catch (e) {}
+function fillTplCat() { groupOptions($('tplCat'), tplCatLast); $('tplCatNewW').hidden = true; }
+$('tplCat').addEventListener('change', () => { $('tplCatNewW').hidden = $('tplCat').value !== '__new'; if ($('tplCat').value === '__new') $('tplCatNew').focus(); });
+$('tplCatNew').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); savePieceTpl(); } });
+function chosenGroup() {
+  if ($('tplCat').value !== '__new') return $('tplCat').value;
+  const v = $('tplCatNew').value.trim().replace(/\s+/g, ' '); if (!v) return null;
+  return tplGroups().find(g => g.toLowerCase() === v.toLowerCase()) || v;   // same name, any capitals: use the existing group
+}
 function savePieceTpl() {
   if (!obj || obj.tool !== 'image') return;
+  const cat = chosenGroup(); if (!cat) { $('tplCatNew').focus(); return msg('warn', 'Type a name for the new group.'); }
   const name = $('tplName').value.trim() || obj.inserted || `Template ${tpls.length + 1}`;
-  addTpl(encodeTpl(name, obj.clip, obj.opts, obj.opacity)); $('tplName').value = '';
-  msg('ok', `Saved template “${name}”. Find it under Insert image → templates.`);
+  const t = encodeTpl(name, obj.clip, obj.opts, obj.opacity); if (cat !== 'My templates') t.cat = cat;
+  addTpl(t); $('tplName').value = ''; $('tplCatNew').value = '';
+  tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat();
+  msg('ok', `Saved template “${name}” in ${cat}. Find it under Package Defect → ${cat}.`);
 }
 function saveSelTpl() {
   if (!sel) return msg('warn', 'Select an area first.');
   const pg = doc.pages[page], c = TC.crop(pg, sel.x, sel.y, sel.w, sel.h), m = selMask(sel); if (m) c.mask = m;
   const name = `${(doc.name || 'image').replace(/\.tiff?$/i, '')} area ${tpls.length + 1}`;
   addTpl(encodeTpl(name, c, null, 1));
-  msg('ok', `Saved the selection as template “${name}”. Rename it under Insert image → templates.`);
+  msg('ok', `Saved the selection as template “${name}”. Rename it or change its group under Package Defect.`);
 }
 const tplJson = () => JSON.stringify(tpls.map(({deleted, ...t}) => t)).replace(/</g, '\\u003c');
 async function exportTpls() {
