@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231527; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612231531; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -58,7 +58,7 @@ button,input,select{font:inherit;color:inherit}
 .top .x{margin-left:-5px}
 </style>
 <header class="top">
-  <h1>TIFF Editor<small id="fname">sample.tif</small></h1>
+  <h1>TIFF Editor<small id="fname"></small></h1>
   <input type="file" id="file" accept=".tif,.tiff,image/tiff" hidden>
   <span id="updWrap" hidden><span id="updTxt"></span><button class="btn" id="updBtn" hidden>Restart now</button></span>
   <button class="btn" id="openBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>Open<span class="x"> .tif</span></button>
@@ -156,6 +156,7 @@ button,input,select{font:inherit;color:inherit}
 .vbody{position:relative;flex:1;min-height:0;overflow:hidden}
 .vbody .vthumb{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 16px)}
 .vbody .scroller{padding:8px}
+.empty0{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mute);text-align:center;padding:20px}.empty0 b{color:var(--ink);font-size:18px}.empty0[hidden]{display:none}
 .pages{display:none;gap:8px;padding:8px max(1.5vw,10px);overflow-x:auto;border-top:1px solid var(--line)}
 .pages.on{display:flex}
 .pg{flex:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
@@ -230,6 +231,8 @@ button,input,select{font:inherit;color:inherit}
   <div class="stage" id="stage">
     <div class="vgrid" id="vgrid"></div>
     <div class="scroller" id="scroller"><div class="frame" id="frame"><canvas id="view" width="10" height="10"></canvas><canvas id="ov" width="10" height="10"></canvas><div id="cropBox"></div><input id="tedit" class="tedit" autocomplete="off" spellcheck="false" aria-label="Type your text"></div></div>
+    <div class="empty0" id="empty0"><svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/></svg>
+      <b>Open a .tif image to start</b><span>Click <u>Open .tif</u> at the top, or drop a .tif file here.</span><button class="btn pri" id="emptyOpen">Open .tif</button></div>
     <div class="drop">Drop a .tif to open it, or a picture to insert it</div>
     <div class="selbar" id="selBar" hidden role="toolbar" aria-label="Selection">
       <button class="mode" data-sm="rect" title="Rectangle selection" aria-label="Rectangle selection"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" stroke-dasharray="3 2"/></svg></button>
@@ -2733,6 +2736,7 @@ function wantScale(k) {   // preview resolution: enough for the zoom level, capp
   return Math.min(1, cap, Math.max(MAXP / Math.max(pg.w, pg.h), k * (devicePixelRatio || 1)));
 }
 function render() {
+  $('empty0').hidden = true; frame.style.display = ''; $('saveBtn').disabled = false;
   viewsUI();
   const pg = doc.pages[page];
   scale = wantScale(curK());
@@ -2777,10 +2781,10 @@ function setZoom(k, cx, cy) {   // zoom keeping the image point under (cx,cy) in
 }
 const STEPS = [.02, .05, .1, .125, .167, .25, .333, .5, .667, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 const zoomStep = dir => { const k = curK(); return dir > 0 ? (STEPS.find(z => z > k * 1.01) ?? 32) : ([...STEPS].reverse().find(z => z < k / 1.01) ?? .02); };
-$('zIn').onclick = () => setZoom(zoomStep(1));
-$('zOut').onclick = () => setZoom(zoomStep(-1));
-$('zPct').onclick = () => setZoom(1);
-$('zFit').onclick = () => { zoomK = null; fit(); setZoom(fitK()); };
+$('zIn').onclick = () => doc && setZoom(zoomStep(1));
+$('zOut').onclick = () => doc && setZoom(zoomStep(-1));
+$('zPct').onclick = () => doc && setZoom(1);
+$('zFit').onclick = () => { if (!doc) return; zoomK = null; fit(); setZoom(fitK()); };
 scroller.addEventListener('wheel', e => {   // Ctrl/⌘ + wheel or trackpad pinch
   if (!doc || !(e.ctrlKey || e.metaKey)) return;
   e.preventDefault();
@@ -4523,8 +4527,11 @@ document.addEventListener('keydown', e => {
 });
 const stageRO = new ResizeObserver(() => { if (doc) { fit(); refreshUI(); clearTimeout(VG.rt); VG.rt = setTimeout(() => { VG.thumbs = new WeakMap(); viewsUI(); }, 150); } }); stageRO.observe(stage);
 
-doc = sample(); render();
-msg('ok', 'Sample image loaded. Open or drop your own .tif to edit it.');
+doc = null;   // start empty: no sample picture
+frame.style.display = 'none'; ['toPages', 'toFiles', 'recClear', 'saveBtn'].forEach(id => { if ($(id)) $(id).disabled = true; }); $('recHead').textContent = 'Open a .tif image, edit it, and every step is listed here so you can repeat it on other pages or files.';
+$('emptyOpen').onclick = () => $('file').click();
+document.querySelectorAll('.tools button, .tools select').forEach(b => { if (!b.closest('.zoom')) b.disabled = false; });
+msg('ok', 'Open a .tif image to start editing.');
 }
 </script>
 </body>
