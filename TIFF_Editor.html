@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612230959; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612231001; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -466,7 +466,7 @@ button,input,select{font:inherit;color:inherit}
   <div class="mbox">
     <div class="mhead"><h2 id="tplTitle">Package Defect</h2><button class="ic" id="tplClose" aria-label="Close">✕</button></div>
     <div class="mtop">
-      <button class="btn pri" id="tplFromFile">From a file on this computer…</button>
+      <button class="btn pri" id="tplFromFile">Load file from this PC</button>
       <input id="tplSearch" class="tin" placeholder="Search templates" aria-label="Search templates">
     </div>
     <p class="note" id="tplNote" style="margin:4px 0 10px"></p>
@@ -3795,7 +3795,7 @@ function buildPkgMenu() {   // one entry per defect type, like the Lead defect d
   for (const c of order) { const list = groups.get(c), first = list.find(t => t.sample && !/^(bright|faint|dark)/i.test(t.name)) || list[0]; item(c, list.length, first, null, () => openTpls(c)); }
   if (order.length) m.appendChild(document.createElement('hr'));
   item('All defect templates', tpls.length, null, 'all', () => openTpls(null));
-  item('From a file on this computer…', null, null, 'file', () => { if (doc) $('insIn').click(); });
+  item('Load file from this PC', null, null, 'file', () => { if (doc) $('insIn').click(); });
 }
 function togglePkgMenu(open) { const o = open ?? $('pkgMenu').hidden; if (o) { if (!doc) return; buildPkgMenu(); } $('pkgMenu').hidden = !o; $('insBtn').setAttribute('aria-expanded', o); }
 $('insBtn').addEventListener('click', e => { e.stopPropagation(); togglePkgMenu(); });
