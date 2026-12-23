@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231359; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "";
+window.APP_VERSION = 202612231405; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -3853,7 +3853,7 @@ function gdUI() {
   const can = STANDALONE; $('gdBar').hidden = !can; if (!can) return;
   const n = GD.list.length;
   if (GD.url && GD.ok) $('gdTxt').innerHTML = `Google Drive team library <b></b> · ${n} shared template${n === 1 ? '' : 's'}. Everyone's editor loads these when online.`;
-  else if (GD.url) $('gdTxt').textContent = navigator.onLine ? 'Google Drive team library: connecting…' : 'Google Drive team library: offline. Shared templates load when the PC is back online.';
+  else if (GD.url) $('gdTxt').textContent = navigator.onLine ? (GD.err ? 'Google Drive team library could not be reached. Templates you save stay on this PC until it can.' : 'Google Drive team library: connecting…') : 'Google Drive team library: offline. Shared templates load when the PC is back online.';
   else $('gdTxt').textContent = 'Share templates through Google Drive: connect the team library once and everyone loads and saves them online.';
   const b = $('gdTxt').querySelector('b'); if (b) b.textContent = GD.folder;
   $('gdRefresh').hidden = !GD.url; $('gdSet').textContent = GD.url ? 'Change…' : 'Connect Google Drive…'; $('gdSet').hidden = !!window.TEAM_DRIVE_URL && GD.ok;
@@ -3876,8 +3876,8 @@ async function gdScan() {
       }));
       for (const k of [...GD.cache.keys()]) if (!seen.has(k)) GD.cache.delete(k);
       GD.list = [...GD.cache.values()].map(c => c.t); teamMerge();
-    } catch (e) { GD.ok = false; }
-    GD.busy = null; gdUI();
+    } catch (e) { GD.ok = false; GD.err = true; }
+    if (GD.ok) GD.err = false; GD.busy = null; gdUI();
   })();
   return GD.busy;
 }
