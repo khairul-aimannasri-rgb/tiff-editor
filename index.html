@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231008; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612231343; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -296,6 +296,7 @@ button,input,select{font:inherit;color:inherit}
 .tcard .meta{padding:8px 10px;font-size:13px}.tcard .meta b{display:block;font-weight:600;overflow-wrap:anywhere}.tcard .meta span{color:var(--mute);font-size:12px}
 .tcard .acts{display:flex;border-top:1px solid var(--line)}.tcard .acts button{flex:1;min-height:36px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:12.5px}
 .tcard .acts button:hover{color:var(--ink);background:var(--panel2)}
+#tfBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px;color:var(--mute)}#tfBar[hidden]{display:none}#tfBar b{color:var(--ink)}#tfBar .btn{min-height:30px;padding:0 12px;font-size:13px}#tfTxt{flex:1;min-width:200px}
 .tcard .pick{position:relative}.tteam{position:absolute;left:4px;top:4px;background:#4fc1c6;color:#0b1433;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px}
 .tcard .acts .tro{flex:1;text-align:center;color:var(--mute);font-size:11px;line-height:28px}
 .tempty{grid-column:1/-1;color:var(--mute);padding:24px;text-align:center;border:1px dashed var(--line);border-radius:12px}
@@ -394,7 +395,7 @@ button,input,select{font:inherit;color:inherit}
   <label class="fl">Save this piece as a template<input id="tplName" class="tin" placeholder="Name, e.g. Crack long" maxlength="60"></label>
   <label class="fl">Group<select id="tplCat" class="tin"></select></label>
   <label class="fl" id="tplCatNewW" hidden>New group name<input id="tplCatNew" class="tin" placeholder="e.g. Void, Burr, Delamination" maxlength="40"></label>
-  <label class="chk" id="tplShareW" hidden style="margin:-4px 0 8px"><input type="checkbox" id="tplShare" checked> Share with my team (everyone using this TIFF Editor link gets it)</label>
+  <label class="chk" id="tplShareW" hidden style="margin:-4px 0 8px"><input type="checkbox" id="tplShare" checked> <span id="tplShareTxt">Share with my team (everyone using this TIFF Editor link gets it)</span></label>
   <button class="btn" id="tplSave" style="width:100%;margin:-4px 0 10px">Save template</button>
   </div>
   <div id="toolOpts" class="piece" hidden>
@@ -472,6 +473,7 @@ button,input,select{font:inherit;color:inherit}
       <button class="btn pri" id="tplFromFile">Load file from this PC</button>
       <input id="tplSearch" class="tin" placeholder="Search templates" aria-label="Search templates">
     </div>
+    <div id="tfBar" hidden><span class="tfIco">📁</span><span id="tfTxt"></span><button class="btn" id="tfConnect" hidden>Connect</button><button class="btn" id="tfPick">Choose team folder…</button><button class="btn" id="tfRefresh" hidden>Refresh</button><button class="btn" id="tfStop" hidden>Stop using</button></div>
     <p class="note" id="tplNote" style="margin:4px 0 10px"></p>
     <div id="tplFilter" hidden>Showing <b id="tplFilterName"></b><button class="btn" id="tplShowAll" style="min-height:30px;padding:0 12px">Show all</button></div>
     <div class="tgrid" id="tplGrid"></div>
@@ -3626,6 +3628,7 @@ $('insIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
    Kept in this browser (IndexedDB) and, in the offline file, can be built into the editor itself. */
 const TPL_DB = 'tiffEditorTemplates';
 let tpls = [], tplIdb = null;
+const TF = {dir: null, saved: null, list: [], cache: new Map(), name: ''};   // team folder (offline file: a shared or Google Drive folder)
 const TEAM = {ok: false, db: null, assets: null, user: null, me: null, editor: false, list: [], cache: new Map(), canWrite: true};
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
 const unb64 = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -3666,7 +3669,7 @@ async function tplInit() {
     else if (t.sample && have.sample && !have.deleted && have.data !== t.data) { Object.assign(have, {w: t.w, h: t.h, data: t.data, kind: t.kind, ch: t.ch, bits: t.bits, max: t.max, alpha: t.alpha, dtype: t.dtype, mask: t.mask}); idbPut(have); }   // a built-in sample was redrawn: take the new picture
     else if (t.cat && have.cat !== t.cat && !have.userCat) { have.cat = t.cat; idbPut(have); }
   }
-  tpls = [...byId.values()].filter(t => !t.deleted).concat(TEAM.list).sort((a, b) => a.name.localeCompare(b.name));
+  tpls = [...byId.values()].filter(t => !t.deleted).concat(TEAM.list, TF.list).sort((a, b) => a.name.localeCompare(b.name));
 }
 function addTpl(t) { tpls.push(t); tpls.sort((a, b) => a.name.localeCompare(b.name)); idbPut(t); }
 function tplThumb(t) {
@@ -3725,13 +3728,14 @@ function tplCard(t) {
     };
     if (t.team) {   // shared by someone on the team: show who; only they (or an editor of this TIFF Editor) can change it
       card.classList.add('team'); const tag = document.createElement('span'); tag.className = 'tteam'; tag.textContent = 'Team'; pick.appendChild(tag);
-      if (TEAM.user && t.by) TEAM.user.profiles([t.by]).then(ps => { const who = t.by === TEAM.me ? 'you' : (ps[t.by] && ps[t.by].name) || 'a colleague'; sp.textContent += ' · shared by ' + who; });
-      if (!(t.by === TEAM.me || TEAM.editor)) { acts.append(Object.assign(document.createElement('span'), {className: 'tro', textContent: 'Shared'})); card.append(pick, meta, acts); return card; }
+      if (t.folder) { if (t.byName) sp.textContent += ' · shared by ' + t.byName; }
+      else if (TEAM.user && t.by) TEAM.user.profiles([t.by]).then(ps => { const who = t.by === TEAM.me ? 'you' : (ps[t.by] && ps[t.by].name) || 'a colleague'; sp.textContent += ' · shared by ' + who; });
+      if (!t.folder && !(t.by === TEAM.me || TEAM.editor)) { acts.append(Object.assign(document.createElement('span'), {className: 'tro', textContent: 'Shared'})); card.append(pick, meta, acts); return card; }
     }
     acts.append(ren, mv, del); card.append(pick, meta, acts); return card;
   }
 }
-function openTpls(cat = null) { if (!doc) return; commitObj(); tplFilter = cat; $('tplTitle').textContent = cat ? 'Package Defect: ' + cat : 'Package Defect'; $('tplEmbed').hidden = !STANDALONE; $('tplSearch').value = ''; renderTpls(); $('tplModal').hidden = false; setTimeout(() => $('tplFromFile').focus(), 0); }
+function openTpls(cat = null) { if (!doc) return; commitObj(); tfUI(); if (TF.dir) tfScan(); tplFilter = cat; $('tplTitle').textContent = cat ? 'Package Defect: ' + cat : 'Package Defect'; $('tplEmbed').hidden = !STANDALONE; $('tplSearch').value = ''; renderTpls(); $('tplModal').hidden = false; setTimeout(() => $('tplFromFile').focus(), 0); }
 function closeTpls() { $('tplModal').hidden = true; }
 function insertTpl(t) {
   closeTpls(); pasteClip(decodeTpl(t));
@@ -3760,10 +3764,11 @@ function teamPack(t) {   // compact JSON of a template (pixels deflated)
 }
 function teamUnpack(j) { const t = JSON.parse(j); if (t.z) t.data = b64(pako.inflate(unb64(t.data))); delete t.z; delete t.v; return t; }
 function teamMerge() {
-  tpls = tpls.filter(t => !t.team).concat(TEAM.list).sort((a, b) => a.name.localeCompare(b.name));
+  tpls = tpls.filter(t => !t.team).concat(TEAM.list, TF.list).sort((a, b) => a.name.localeCompare(b.name));
   if (!$('tplModal').hidden) renderTpls(); if (!$('pieceW').hidden) fillTplCat();
 }
 async function teamSave(t) {
+  if (TF.dir) return tfSave(t);
   msg('', `Sharing “${t.name}” with your team…`);
   try {
     const up = await TEAM.assets.upload(new Blob([teamPack(t)], {type: 'application/json'}));
@@ -3774,10 +3779,72 @@ async function teamSave(t) {
     msg('warn', `Saved “${t.name}” on this PC only: it could not be shared (${(e && e.message) || 'not allowed'}). To share templates you need permission to contribute to this TIFF Editor; ask its owner.`);
   }
 }
-async function teamUpdate(t) { try { await TEAM.db.collection('templates').doc(t.docId).update({name: t.name, cat: t.cat || ''}); } catch (e) { msg('warn', 'Could not change the shared template: ' + ((e && e.message) || 'not allowed')); } }
+async function teamUpdate(t) {
+  if (t.folder) return tfWrite(t); try { await TEAM.db.collection('templates').doc(t.docId).update({name: t.name, cat: t.cat || ''}); } catch (e) { msg('warn', 'Could not change the shared template: ' + ((e && e.message) || 'not allowed')); } }
 async function teamDelete(t) {
+  if (t.folder) { try { await TF.dir.removeEntry(t.file); } catch (e) { msg('warn', 'Could not delete it from the team folder: ' + ((e && e.message) || 'not allowed')); } TF.cache.delete(t.file); return tfScan(); }
   try { await TEAM.db.collection('templates').doc(t.docId).delete(); } catch (e) { msg('warn', 'Could not delete the shared template: ' + ((e && e.message) || 'not allowed')); return; }
   if (t.asset) { try { await TEAM.assets.delete(t.asset); } catch (e) {} }
+}
+/* ---------- team folder: templates kept as files in a folder everyone can reach
+   (a network drive, or a Google Drive / OneDrive folder synced to each PC). Chrome and Edge only. ---------- */
+const TF_EXT = '.tiftpl.json';
+function tfDb() { return new Promise(res => { try { const r = indexedDB.open('tiffEditorTeamFolder', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }); }
+async function tfKeep(h) { const db = await tfDb(); if (!db) return; try { const tx = db.transaction('h', 'readwrite'); if (h) tx.objectStore('h').put(h, 'dir'); else tx.objectStore('h').delete('dir'); } catch (e) {} }
+async function tfLoad() { const db = await tfDb(); if (!db) return null; return new Promise(res => { try { const q = db.transaction('h').objectStore('h').get('dir'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }); }
+try { TF.name = localStorage.getItem('tiffEditorMyName') || ''; } catch (e) {}
+function tfUI() {
+  const can = STANDALONE && 'showDirectoryPicker' in window; $('tfBar').hidden = !can; if (!can) return;
+  const n = TF.list.length;
+  if (TF.dir) $('tfTxt').innerHTML = `Team folder <b></b> · ${n} shared template${n === 1 ? '' : 's'}. Templates you save with “Share with my team” go here.`;
+  else if (TF.saved) $('tfTxt').innerHTML = 'Team folder <b></b> needs one click to connect (the browser asks each time the editor opens).';
+  else $('tfTxt').textContent = 'No team folder. Choose a shared folder (network drive, Google Drive or OneDrive) so everyone sees the same templates.';
+  const b = $('tfTxt').querySelector('b'); if (b) b.textContent = (TF.dir || TF.saved).name;
+  $('tfConnect').hidden = !(TF.saved && !TF.dir); $('tfRefresh').hidden = !TF.dir; $('tfStop').hidden = !(TF.dir || TF.saved);
+  $('tfPick').textContent = TF.dir || TF.saved ? 'Change…' : 'Choose team folder…';
+  $('tplShareW').hidden = !(TF.dir || (TEAM.ok && TEAM.canWrite));
+  if (TF.dir) $('tplShareTxt').textContent = 'Share with my team (saved in the team folder “' + TF.dir.name + '”)';
+}
+async function tfUse(h) {
+  TF.dir = h; TF.saved = h; TF.cache.clear(); await tfKeep(h);
+  if (!TF.name) { const v = (prompt('Your name, shown on templates you share (optional):', '') || '').trim().slice(0, 40); TF.name = v; try { localStorage.setItem('tiffEditorMyName', v); } catch (e) {} }
+  await tfScan(); msg('ok', `Using team folder “${h.name}”: ${TF.list.length} shared template${TF.list.length === 1 ? '' : 's'} found.`);
+}
+async function tfScan() {
+  if (!TF.dir) return;
+  const seen = new Set();
+  try {
+    for await (const [name, h] of TF.dir.entries()) {
+      if (h.kind !== 'file' || !name.toLowerCase().endsWith(TF_EXT)) continue; seen.add(name);
+      try { const f = await h.getFile(), c = TF.cache.get(name); if (c && c.lm === f.lastModified && c.size === f.size) continue;
+        const u = teamUnpack(await f.text());
+        TF.cache.set(name, {lm: f.lastModified, size: f.size, t: {...u, id: 'folder:' + name, team: true, folder: true, file: name, byName: u.byName || '', cat: u.cat || undefined}});
+      } catch (e) {}
+    }
+  } catch (e) { TF.dir = null; tfUI(); msg('warn', 'The team folder could not be read. Click Connect, or choose it again.'); return; }
+  for (const k of [...TF.cache.keys()]) if (!seen.has(k)) TF.cache.delete(k);
+  TF.list = [...TF.cache.values()].map(c => { if (!c.t.cat) delete c.t.cat; return c.t; }); teamMerge(); tfUI();
+}
+async function tfWrite(t) {
+  const name = t.file || (t.id.replace(/[^a-z0-9]/gi, '') + TF_EXT);
+  const j = JSON.parse(teamPack(t)); j.byName = t.byName || TF.name || ''; j.id = t.id;
+  const fh = await TF.dir.getFileHandle(name, {create: true}), w = await fh.createWritable(); await w.write(JSON.stringify(j)); await w.close();
+  return name;
+}
+async function tfSave(t) {
+  try { t.byName = TF.name; await tfWrite(t); await tfScan();
+    msg('ok', `Saved “${t.name}” in ${t.cat || 'My templates'} and put it in the team folder “${TF.dir.name}”. Everyone using that folder will see it.`);
+  } catch (e) { addTpl(t); msg('warn', `Saved “${t.name}” on this PC only: the team folder could not be written (${(e && e.message) || 'not allowed'}).`); }
+}
+$('tfPick').onclick = async () => { try { const h = await showDirectoryPicker({id: 'tiffTeam', mode: 'readwrite'}); await tfUse(h); } catch (e) { if (e && e.name !== 'AbortError') msg('warn', 'That folder cannot be used: ' + e.message); } };
+$('tfConnect').onclick = async () => { try { if ((await TF.saved.requestPermission({mode: 'readwrite'})) === 'granted') await tfUse(TF.saved); } catch (e) { msg('warn', 'Could not connect to the team folder: ' + ((e && e.message) || e)); } };
+$('tfRefresh').onclick = () => tfScan();
+$('tfStop').onclick = async () => { TF.dir = null; TF.saved = null; TF.list = []; TF.cache.clear(); await tfKeep(null); teamMerge(); tfUI(); msg('', 'Stopped using the team folder. Its templates stay in the folder.'); };
+async function tfInit() {
+  if (!STANDALONE || !('showDirectoryPicker' in window)) return;
+  const h = await tfLoad(); if (!h) return; TF.saved = h;
+  try { if ((await h.queryPermission({mode: 'readwrite'})) === 'granted') { TF.dir = h; await tfScan(); } } catch (e) {}
+  tfUI();
 }
 async function teamInit() {
   if (STANDALONE) return;
@@ -3816,7 +3883,7 @@ function savePieceTpl() {
   const cat = chosenGroup(); if (!cat) { $('tplCatNew').focus(); return msg('warn', 'Type a name for the new group.'); }
   const name = $('tplName').value.trim() || obj.inserted || `Template ${tpls.length + 1}`;
   const t = encodeTpl(name, obj.clip, obj.opts, obj.opacity); if (cat !== 'My templates') t.cat = cat;
-  if (TEAM.ok && TEAM.canWrite && $('tplShare').checked) { teamSave(t); $('tplName').value = ''; $('tplCatNew').value = ''; tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat(); return; }
+  if (((TEAM.ok && TEAM.canWrite) || TF.dir) && $('tplShare').checked) { teamSave(t); $('tplName').value = ''; $('tplCatNew').value = ''; tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat(); return; }
   addTpl(t); $('tplName').value = ''; $('tplCatNew').value = '';
   tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat();
   msg('ok', `Saved template “${name}” in ${cat}. Find it under Package Defect → ${cat}.`);
@@ -3862,7 +3929,7 @@ function buildPkgMenu() {   // one entry per defect type, like the Lead defect d
   item('All defect templates', tpls.length, null, 'all', () => openTpls(null));
   item('Load file from this PC', null, null, 'file', () => { if (doc) $('insIn').click(); });
 }
-function togglePkgMenu(open) { const o = open ?? $('pkgMenu').hidden; if (o) { if (!doc) return; buildPkgMenu(); } $('pkgMenu').hidden = !o; $('insBtn').setAttribute('aria-expanded', o); }
+function togglePkgMenu(open) { const o = open ?? $('pkgMenu').hidden; if (o) { if (!doc) return; buildPkgMenu(); if (TF.dir) tfScan().then(() => { if (!$('pkgMenu').hidden) buildPkgMenu(); }); } $('pkgMenu').hidden = !o; $('insBtn').setAttribute('aria-expanded', o); }
 $('insBtn').addEventListener('click', e => { e.stopPropagation(); togglePkgMenu(); });
 $('pkgMenu').addEventListener('click', e => e.stopPropagation());
 document.addEventListener('click', () => { if (!$('pkgMenu').hidden) togglePkgMenu(false); });
@@ -4146,7 +4213,7 @@ function jpegEncode(rgb, w, h, q) {
   return new Promise((ok, no) => c.toBlob(b => b ? b.arrayBuffer().then(a => ok(new Uint8Array(a))) : no(new Error('JPEG encoding failed')), 'image/jpeg', q));
 }
 const STANDALONE = !(window.claude && claude.use);
-setTimeout(() => teamInit(), 0);   // opened as a local file (e.g. from a thumb drive), not inside Claude
+setTimeout(() => { teamInit(); tfInit(); }, 0);   // opened as a local file (e.g. from a thumb drive), not inside Claude
 let downloads, dlReady = STANDALONE ? Promise.resolve(null) : claude.use('downloads').then(d => (downloads = d)).catch(() => null);
 // save bytes: Claude's download capability inside Claude; offline, a "Save as" window where supported, else a normal download
 async function deliver(name, bytes) {
