@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612230957; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612230959; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -187,10 +187,10 @@ button,input,select{font:inherit;color:inherit}
       <button class="ic tl" id="markBtn" title="Mark defect (M): broken, extra, shift, contrast or missing mark" aria-label="Mark defect" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/></svg><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="shmenu markmenu" id="markMenu" hidden role="menu">
         <button data-mm="broken" title="Gaps cut across the characters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l.9 2.8M10.6 12.3l.9-2.8M9.4 13.4l.5 1.1M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/></svg><span>Broken Mark</span></button>
-        <button data-mm="extra" title="Extra strokes or dots near the marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/><path d="M15.8 15.6h.01" stroke-width="2.2"/></svg><span>Extra mark</span></button>
-        <button data-mm="shift" title="Move or turn the whole marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M9.3 8.3l1.6 5 1.6-5M13.6 8.3h3M15.1 8.3v5" stroke-width="1.5"/></svg><span>Shift mark</span></button>
-        <button data-mm="contrast" title="Marking too faint or too strong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5" stroke-opacity=".4"/></svg><span>Contrast mark</span></button>
-        <button data-mm="missing" title="Remove the marking in the box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5" stroke-width="1.5"/><path d="M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5" stroke-dasharray="1.2 1.6"/></svg><span>Missing mark</span></button>
+        <button data-mm="extra" title="Extra strokes or dots near the marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/><path d="M15.8 15.6h.01" stroke-width="2.2"/></svg><span>Extra Mark</span></button>
+        <button data-mm="shift" title="Move or turn the whole marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M9.3 8.3l1.6 5 1.6-5M13.6 8.3h3M15.1 8.3v5" stroke-width="1.5"/></svg><span>Shift Mark</span></button>
+        <button data-mm="contrast" title="Marking too faint or too strong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5" stroke-opacity=".4"/></svg><span>Contrast Mark</span></button>
+        <button data-mm="missing" title="Remove the marking in the box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5" stroke-width="1.5"/><path d="M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5" stroke-dasharray="1.2 1.6"/></svg><span>Missing Mark</span></button>
       </div>
     </div>
     <input type="file" id="insIn" accept="image/*,.tif,.tiff,.bmp" hidden>
@@ -352,7 +352,7 @@ button,input,select{font:inherit;color:inherit}
   </div>
   <div id="markW" hidden class="piece">
   <h2 style="margin-top:0">Mark defect</h2>
-  <div class="mseg" role="radiogroup" aria-label="Kind of mark defect"><button role="radio" data-mk="broken" aria-checked="false">Broken Mark</button><button role="radio" data-mk="extra" aria-checked="false">Extra mark</button><button role="radio" data-mk="shift" aria-checked="false">Shift mark</button><button role="radio" data-mk="contrast" aria-checked="false">Contrast mark</button><button role="radio" data-mk="missing" aria-checked="false">Missing mark</button></div>
+  <div class="mseg" role="radiogroup" aria-label="Kind of mark defect"><button role="radio" data-mk="broken" aria-checked="false">Broken Mark</button><button role="radio" data-mk="extra" aria-checked="false">Extra Mark</button><button role="radio" data-mk="shift" aria-checked="false">Shift Mark</button><button role="radio" data-mk="contrast" aria-checked="false">Contrast Mark</button><button role="radio" data-mk="missing" aria-checked="false">Missing Mark</button></div>
   <p class="note" id="markInfo" style="margin:0 0 10px">Draw a box around the marking (text, logo or dot) on the package.</p>
   <div class="row" style="margin-bottom:4px"><button class="btn pri" id="mApply" disabled>Apply (Enter)</button><button class="btn" id="mReset">Reset</button></div>
   <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="mShow" checked> Show detected marks</label>
@@ -2815,8 +2815,8 @@ function stepLabel(st) {
   if (st.op === 'crop') return `Crop to ${pc(st.fw)} × ${pc(st.fh)} from ${pc(st.fx)}, ${pc(st.fy)}`;
   if (st.op === 'fill') return `Fill ${hex(st.rgb)} at ${pc(st.fx)}, ${pc(st.fy)}`;
   if (st.op === 'mark') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), at = ` at ${pc(st.fx)}, ${pc(st.fy)}`;
-    return {broken: `Broken Mark: ${q.amount} gaps of ${Math.round(q.size)} px`, extra: `Extra mark: ${q.amount} × ${Math.round(q.size)} px`, shift: `Shift mark ${sg(q.dx)}, ${sg(q.dy)} px${q.angle ? ', ' + sg(q.angle) + '°' : ''}`,
-      contrast: `Contrast mark ${sg(q.contrast)}%`, missing: `Missing mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
+    return {broken: `Broken Mark: ${q.amount} gaps of ${Math.round(q.size)} px`, extra: `Extra Mark: ${q.amount} × ${Math.round(q.size)} px`, shift: `Shift Mark ${sg(q.dx)}, ${sg(q.dy)} px${q.angle ? ', ' + sg(q.angle) + '°' : ''}`,
+      contrast: `Contrast Mark ${sg(q.contrast)}%`, missing: `Missing Mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
   if (st.op === 'lead' || st.op === 'leads') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), parts = [];
     if (q.pitch) parts.push(q.rigid ? `pitch shift ${sg(q.pitch)} px` : `pitch bend ${sg(q.pitch)} px`); if (q.length) parts.push(`length ${sg(q.length)} px`); if (q.skew) parts.push(`skew ${sg(q.skew)}° at ${Math.round((q.bendAt ?? .25) * 100)}%`); if (q.width) parts.push(`width ${sg(q.width)} px`);
     return st.op === 'leads' ? `Lead defect on ${st.boxes.length} leads at ${pc(st.boxes[0].fx)}, ${pc(st.boxes[0].fy)}: ${parts.join(', ') || 'no change'}` : `Lead defect at ${pc(st.fx)}, ${pc(st.fy)}: ${parts.join(', ') || 'no change'}`; }
@@ -3820,7 +3820,7 @@ tplInit();
 /* ---------- mark defects (broken, extra, shift, contrast, missing) ---------- */
 let mark = null, markDraft = null, markRaf = 0, markMode = 'broken';
 try { markMode = localStorage.getItem('tiffEditorMarkMode') || 'broken'; } catch (e) {}
-const MARK_NAMES = {broken: 'Broken Mark', extra: 'Extra mark', shift: 'Shift mark', contrast: 'Contrast mark', missing: 'Missing mark'};
+const MARK_NAMES = {broken: 'Broken Mark', extra: 'Extra Mark', shift: 'Shift Mark', contrast: 'Contrast Mark', missing: 'Missing Mark'};
 function markParams() {
   return {mode: markMode, polarity: $('mPol').value, thr: mark && mark.manualThr ? +$('mThr').value / 100 : null, seed: mark ? mark.seed : 1,
     amount: markMode === 'broken' ? +$('mBreaks').value : +$('mExtraN').value, size: markMode === 'broken' ? +$('mGap').value : +$('mExtraL').value,
