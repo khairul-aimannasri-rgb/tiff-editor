@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231533; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612231543; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -88,6 +88,10 @@ button,input,select{font:inherit;color:inherit}
 #insBtn{position:relative}#insBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
 #tplFilter{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;color:var(--mute)}#tplFilter[hidden]{display:none}#tplFilter b{color:var(--ink)}
 .markmenu{width:330px;grid-template-columns:repeat(3,1fr)}
+.mstyles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}
+.mstyles button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);cursor:pointer;font-size:11.5px;line-height:1.2}
+.mstyles button svg{width:100%;max-width:72px;height:auto;border-radius:4px}
+.mstyles button[aria-checked=true]{border-color:var(--acc);color:var(--acc);background:#4fc1c61a}
 #markBtn{position:relative}#markBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
 .mseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px}.mseg button{min-height:34px;font-size:12.5px;padding:2px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}.mseg button[aria-checked=true]{border-color:var(--acc);color:var(--acc);background:#4fc1c61a}
 .leadmenu{width:300px;grid-template-columns:1fr 1fr}
@@ -202,6 +206,7 @@ button,input,select{font:inherit;color:inherit}
         <button data-mm="shift" title="Move or turn the whole marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M9.3 8.3l1.6 5 1.6-5M13.6 8.3h3M15.1 8.3v5" stroke-width="1.5"/></svg><span>Shift Mark</span></button>
         <button data-mm="contrast" title="Marking too faint or too strong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5" stroke-opacity=".4"/></svg><span>Contrast Mark</span></button>
         <button data-mm="missing" title="Remove the marking in the box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5" stroke-width="1.5"/><path d="M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5" stroke-dasharray="1.2 1.6"/></svg><span>Missing Mark</span></button>
+        <button data-mm="scratch" title="A scratch across the marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/><path d="M7.5 16.5l9-9" stroke-width="1.3" stroke="#f7e463"/></svg><span>Scratch Mark</span></button>
       </div>
     </div>
     <input type="file" id="insIn" accept="image/*,.tif,.tiff,.bmp" hidden>
@@ -374,7 +379,7 @@ button,input,select{font:inherit;color:inherit}
   </div>
   <div id="markW" hidden class="piece">
   <h2 style="margin-top:0">Mark defect</h2>
-  <div class="mseg" role="radiogroup" aria-label="Kind of mark defect"><button role="radio" data-mk="broken" aria-checked="false">Broken Mark</button><button role="radio" data-mk="extra" aria-checked="false">Extra Mark</button><button role="radio" data-mk="shift" aria-checked="false">Shift Mark</button><button role="radio" data-mk="contrast" aria-checked="false">Contrast Mark</button><button role="radio" data-mk="missing" aria-checked="false">Missing Mark</button></div>
+  <div class="mseg" role="radiogroup" aria-label="Kind of mark defect"><button role="radio" data-mk="broken" aria-checked="false">Broken Mark</button><button role="radio" data-mk="extra" aria-checked="false">Extra Mark</button><button role="radio" data-mk="shift" aria-checked="false">Shift Mark</button><button role="radio" data-mk="contrast" aria-checked="false">Contrast Mark</button><button role="radio" data-mk="missing" aria-checked="false">Missing Mark</button><button role="radio" data-mk="scratch" aria-checked="false">Scratch Mark</button></div>
   <p class="note" id="markInfo" style="margin:0 0 10px">Draw a box around the marking (text, logo or dot) on the package.</p>
   <div class="row" style="margin-bottom:4px"><button class="btn pri" id="mApply" disabled>Apply (Enter)</button><button class="btn" id="mReset">Reset</button></div>
   <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="mShow" checked> Show detected marks</label>
@@ -386,13 +391,20 @@ button,input,select{font:inherit;color:inherit}
     <div class="sl"><label for="mExtraN">Number of extra marks</label><output id="mExtraNO">2</output><input type="range" id="mExtraN" min="1" max="20" value="2"></div>
     <div class="sl"><label for="mExtraL">Length (small = dot)</label><output id="mExtraLO">20 px</output><input type="range" id="mExtraL" min="2" max="200" value="20"></div>
   </div>
-  <div data-mfor="broken extra"><button class="btn" id="mShuffle" style="width:100%;margin:-2px 0 10px">Shuffle positions</button></div>
   <div data-mfor="shift">
     <div class="sl"><label for="mDx">Move left / right</label><output id="mDxO">0 px</output><input type="range" id="mDx" min="-200" max="200" value="0"></div>
     <div class="sl"><label for="mDy">Move up / down</label><output id="mDyO">0 px</output><input type="range" id="mDy" min="-200" max="200" value="0"></div>
     <div class="sl"><label for="mAngle">Turn</label><output id="mAngleO">0°</output><input type="range" id="mAngle" min="-45" max="45" value="0"></div>
   </div>
   <div data-mfor="contrast"><div class="sl"><label for="mContrast">Mark contrast</label><output id="mContrastO">−50%</output><input type="range" id="mContrast" min="-100" max="150" value="-50"></div></div>
+  <div data-mfor="scratch">
+    <div class="mstyles" role="radiogroup" aria-label="Kind of scratch"><button role="radio" data-ms="cut" aria-checked="false" title="Scratched off"><svg viewBox="0 0 48 32" fill="none" stroke-linecap="round"><rect x="1" y="1" width="46" height="30" rx="3" fill="#2a2f3f" stroke="none"/><path d="M8 9h8M12 9v14M20 9l3 14 3-14M30 9h9M34.5 9v14" stroke="#e8e8e8" stroke-width="3"/><path d="M5 26 43 6" stroke="#2a2f3f" stroke-width="2.6"/></svg><span>Scratched off</span></button><button role="radio" data-ms="multi" aria-checked="false" title="Several scratches"><svg viewBox="0 0 48 32" fill="none" stroke-linecap="round"><rect x="1" y="1" width="46" height="30" rx="3" fill="#2a2f3f" stroke="none"/><path d="M8 9h8M12 9v14M20 9l3 14 3-14M30 9h9M34.5 9v14" stroke="#e8e8e8" stroke-width="3"/><path d="M5 22 40 4M8 27 43 9M12 31 46 14" stroke="#2a2f3f" stroke-width="2"/></svg><span>Several scratches</span></button><button role="radio" data-ms="cross" aria-checked="false" title="Crossed scratches"><svg viewBox="0 0 48 32" fill="none" stroke-linecap="round"><rect x="1" y="1" width="46" height="30" rx="3" fill="#2a2f3f" stroke="none"/><path d="M8 9h8M12 9v14M20 9l3 14 3-14M30 9h9M34.5 9v14" stroke="#e8e8e8" stroke-width="3"/><path d="M5 25 43 7M14 3l14 28" stroke="#2a2f3f" stroke-width="2.4"/></svg><span>Crossed scratches</span></button><button role="radio" data-ms="bright" aria-checked="false" title="Bright scratch line"><svg viewBox="0 0 48 32" fill="none" stroke-linecap="round"><rect x="1" y="1" width="46" height="30" rx="3" fill="#2a2f3f" stroke="none"/><path d="M8 9h8M12 9v14M20 9l3 14 3-14M30 9h9M34.5 9v14" stroke="#e8e8e8" stroke-width="3"/><path d="M4 27 44 5" stroke="#fff6c8" stroke-width="2"/></svg><span>Bright scratch line</span></button><button role="radio" data-ms="dark" aria-checked="false" title="Dark scratch line"><svg viewBox="0 0 48 32" fill="none" stroke-linecap="round"><rect x="1" y="1" width="46" height="30" rx="3" fill="#2a2f3f" stroke="none"/><path d="M8 9h8M12 9v14M20 9l3 14 3-14M30 9h9M34.5 9v14" stroke="#e8e8e8" stroke-width="3"/><path d="M4 27 44 5" stroke="#05070d" stroke-width="2.2"/></svg><span>Dark scratch line</span></button><button role="radio" data-ms="scuff" aria-checked="false" title="Worn / scuffed band"><svg viewBox="0 0 48 32" fill="none" stroke-linecap="round"><rect x="1" y="1" width="46" height="30" rx="3" fill="#2a2f3f" stroke="none"/><path d="M8 9h8M12 9v14M20 9l3 14 3-14M30 9h9M34.5 9v14" stroke="#e8e8e8" stroke-width="3"/><path d="M3 24 45 10" stroke="#2a2f3f" stroke-opacity=".7" stroke-width="9"/></svg><span>Worn / scuffed band</span></button></div>
+    <div class="sl"><label for="mSAngle">Direction</label><output id="mSAngleO">−25°</output><input type="range" id="mSAngle" min="-90" max="90" value="-25"></div>
+    <div class="sl"><label for="mSWidth">Width</label><output id="mSWidthO">3 px</output><input type="range" id="mSWidth" min="1" max="40" value="3"></div>
+    <div class="sl" id="mSCountW"><label for="mSCount">Number of scratches</label><output id="mSCountO">3</output><input type="range" id="mSCount" min="2" max="8" value="3"></div>
+    <div class="sl"><label for="mSStrength">Strength</label><output id="mSStrengthO">100%</output><input type="range" id="mSStrength" min="10" max="100" value="100"></div>
+  </div>
+  <div data-mfor="broken extra scratch"><button class="btn" id="mShuffle" style="width:100%;margin:-2px 0 10px">Shuffle positions</button></div>
   <div data-mfor="missing"><div class="sl"><label for="mStrength">How much is removed</label><output id="mStrengthO">100%</output><input type="range" id="mStrength" min="10" max="100" value="100"></div></div>
   <label class="fl">Marking looks<select id="mPol" class="tin"><option value="auto">Auto</option><option value="bright">Bright on a darker surface</option><option value="dark">Dark on a brighter surface</option></select></label>
   <div class="sl"><label for="mThr">Detection threshold</label><output id="mThrO">auto</output><input type="range" id="mThr" min="2" max="98" value="50"></div>
@@ -2313,13 +2325,19 @@ function markPlate(pg, C) {   // the package surface with the marks lifted off (
   for (let i = 0; i < n; i++) if (grow[i]) { const g = gaussOf(rnd) * sigma; for (let c = 0; c < cc; c++) B[i * cc + c] += g; }
   return {I, B, grow, core, cc, sigma};
 }
+function noise2(w, h, seed) {   // smooth 0..1 texture along a scratch (two octaves of value noise)
+  const r = seeded(seed), g = (s) => { const gw = Math.ceil(w / s) + 2, gh = Math.ceil(h / s) + 2, v = new Float32Array(gw * gh).map(() => r()), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const fx = x / s, fy = y / s, xi = fx | 0, yi = fy | 0, tx = fx - xi, ty = fy - yi, a = v[yi * gw + xi], b = v[yi * gw + xi + 1], c = v[(yi + 1) * gw + xi], d = v[(yi + 1) * gw + xi + 1];
+      o[y * w + x] = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty; } return o; };
+  const a = g(6), b = g(2), o = new Float32Array(w * h); for (let i = 0; i < o.length; i++) o[i] = a[i] * .65 + b[i] * .35; return o;
+}
 function seeded(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
 function gaussOf(rnd) { let s = 0; for (let j = 0; j < 4; j++) s += rnd(); return (s - 2) * 1.732; }
 // P.mode: 'broken' (amount = gaps, size = gap width), 'extra' (amount = marks, size = length), 'shift' (dx, dy, angle),
 //         'contrast' (contrast %, −100 = gone … +150), 'missing' (strength %)
 function markWarp(pg, bx, by, bw, bh, P) {
   const C = markAnalyse(pg, bx, by, bw, bh, P); if (!C) return pg;
-  if (!C.n && P.mode !== 'extra') return pg;
+  if (!C.n && P.mode !== 'extra' && !(P.mode === 'scratch' && /bright|dark/.test(P.style || ''))) return pg;
   const {w, h, ch, max, kind} = pg, {I, B, grow, core, cc, sigma} = markPlate(pg, C), n = C.bw * C.bh, A = C.A, out = new pg.data.constructor(pg.data);
   const put = (X, Y, vals) => { const o = (Y * w + X) * ch; for (let c = 0; c < cc; c++) { let v = Math.round(vals(c)); v = Math.max(0, Math.min(max, v)); out[o + c] = kind === 'bilevel' ? (v >= max / 2 ? max : 0) : v; } };
   const box = (fn) => { for (let y = 0; y < C.bh; y++) for (let x = 0; x < C.bw; x++) { const i = y * C.bw + x; if (grow[i]) put(C.bx + x, C.by + y, c => fn(i, c)); } };
@@ -2361,6 +2379,44 @@ function markWarp(pg, bx, by, bw, bh, P) {
       const a = samp(A, 1, sx, sy, 0); if (a <= .01) continue;
       const o = (Y * w + X) * ch, cur = c => out[o + c];
       put(X, Y, c => cur(c) * (1 - a) + samp(I, cc, sx, sy, c) * a);
+    }
+  }
+  else if (mode === 'scratch') {   // a scratch running across the marking: cuts it, draws a bright or dark line, or wears a band
+    const style = P.style || 'cut', ang = ((P.sAngle ?? -25) * Math.PI) / 180, ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
+    const wd = Math.max(.6, P.sWidth ?? 3) * (style === 'scuff' ? 4 : 1), str = Math.max(0, Math.min(1, (P.sStrength ?? 100) / 100));
+    const count = style === 'multi' ? Math.max(2, Math.round(P.sCount ?? 3)) : style === 'cross' ? 2 : 1;
+    let mx0 = C.bw, my0 = C.bh, mx1 = 0, my1 = 0; for (const c of C.comps) { mx0 = Math.min(mx0, c.x); my0 = Math.min(my0, c.y); mx1 = Math.max(mx1, c.x + c.w); my1 = Math.max(my1, c.y + c.h); }
+    if (!C.comps.length) { mx0 = 0; my0 = 0; mx1 = C.bw; my1 = C.bh; }
+    const cx0 = (mx0 + mx1) / 2, cy0 = (my0 + my1) / 2, span = Math.hypot(mx1 - mx0, my1 - my0) / 2 + 4;
+    const lines = [];
+    for (let k = 0; k < count; k++) {
+      const a2 = style === 'cross' && k === 1 ? ang + (60 + rnd() * 50) * Math.PI / 180 * (rnd() < .5 ? 1 : -1) : ang + (style === 'multi' ? (rnd() - .5) * .12 : 0);
+      const off = style === 'multi' ? (k - (count - 1) / 2) * (wd * 2.4 + 3) + (rnd() - .5) * wd : (rnd() - .5) * Math.min(my1 - my0, mx1 - mx0) * .5;
+      const vx = Math.cos(a2), vy = Math.sin(a2), qx = -vy, qy = vx, len = span * (.75 + rnd() * .45), sh = (rnd() - .5) * span * .3;
+      lines.push({cx: cx0 + qx * off + vx * sh, cy: cy0 + qy * off + vy * sh, vx, vy, qx, qy, len, w: wd * (style === 'multi' ? .6 + rnd() * .6 : 1), ph: rnd() * 100});
+    }
+    const zone = new Uint8Array(n); for (let y = 0; y < C.bh; y++) for (let x = 0; x < C.bw; x++) { const i = y * C.bw + x;   // stroke + 1 px edge: where a cut shows
+      if (A[i] > .03 || (x > 0 && A[i - 1] > .5) || (x < C.bw - 1 && A[i + 1] > .5) || (y > 0 && A[i - C.bw] > .5) || (y < C.bh - 1 && A[i + C.bw] > .5)) zone[i] = 1; }
+    const cutOnly = style === 'cut' || style === 'multi' || style === 'cross', tex = noise2(C.bw, C.bh, (P.seed || 1) * 31);
+    const W = new Float32Array(n);
+    for (const L of lines) for (let y = 0; y < C.bh; y++) for (let x = 0; x < C.bw; x++) {
+      const dx = x + .5 - L.cx, dy = y + .5 - L.cy, al = dx * L.vx + dy * L.vy, ac = Math.abs(dx * L.qx + dy * L.qy);
+      if (Math.abs(al) > L.len + 2) continue;
+      const taper = Math.max(0, Math.min(1, (L.len - Math.abs(al)) / (L.len * .25)));   // thin at both ends
+      const wob = 1 + .35 * Math.sin(al * .21 + L.ph) * Math.sin(al * .053 + L.ph * 2);
+      const half = L.w / 2 * wob * (.35 + .65 * taper), wgt = Math.max(0, Math.min(1, half + .5 - ac)) * Math.min(1, taper * 3);
+      const i = y * C.bw + x; if (cutOnly && !zone[i]) continue; if (wgt > W[i]) W[i] = wgt;
+    }
+    const rg = seeded(C.bw * 11 + C.bh * 17 + (P.seed || 1));
+    for (let y = 0; y < C.bh; y++) for (let x = 0; x < C.bw; x++) {
+      const i = y * C.bw + x, w0 = W[i] * str; if (w0 <= 0) continue; const g = gaussOf(rg) * sigma;
+      put(C.bx + x, C.by + y, c => {
+        const v = I[i * cc + c], b = B[i * cc + c];
+        if (style === 'bright') return v + (max * (.7 + .25 * tex[i]) + g * 2 - v) * w0;
+        if (style === 'dark') return v + (max * (.04 + .1 * tex[i]) + g - v) * w0;
+        if (style === 'scuff') return b + (v - b) * (1 - .75 * w0) + max * .04 * w0;
+        return v + (b - v) * w0;   // cut / multi / cross: the marking is scratched away
+      });
     }
   }
   else if (mode === 'extra') {
@@ -2895,7 +2951,7 @@ function applyStep(p, st) {
     return TC.leadWarp(p, st.fx * p.w, st.fy * p.h, st.fw * p.w, st.fh * p.h, P);
   }
   if (st.op === 'mark') {
-    const k = p.w / (st.refW || p.w), P = {...st.P, size: (st.P.size || 0) * k, dx: (st.P.dx || 0) * k, dy: (st.P.dy || 0) * k};
+    const k = p.w / (st.refW || p.w), P = {...st.P, size: (st.P.size || 0) * k, dx: (st.P.dx || 0) * k, dy: (st.P.dy || 0) * k, sWidth: (st.P.sWidth || 3) * k};
     return TC.markWarp(p, st.fx * p.w, st.fy * p.h, st.fw * p.w, st.fh * p.h, P);
   }
   if (st.op === 'paint') {
@@ -2916,7 +2972,7 @@ function stepLabel(st) {
   if (st.op === 'fill') return `Fill ${hex(st.rgb)} at ${pc(st.fx)}, ${pc(st.fy)}`;
   if (st.op === 'mark') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), at = ` at ${pc(st.fx)}, ${pc(st.fy)}`;
     return {broken: `Broken Mark: ${q.amount} gaps of ${Math.round(q.size)} px`, extra: `Extra Mark: ${q.amount} × ${Math.round(q.size)} px`, shift: `Shift Mark ${sg(q.dx)}, ${sg(q.dy)} px${q.angle ? ', ' + sg(q.angle) + '°' : ''}`,
-      contrast: `Contrast Mark ${sg(q.contrast)}%`, missing: `Missing Mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
+      scratch: `Scratch Mark: ${SCR_NAMES[q.style] || q.style}, ${Math.round(q.sWidth)} px at ${sg(q.sAngle)}°`, contrast: `Contrast Mark ${sg(q.contrast)}%`, missing: `Missing Mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
   if (st.op === 'lead' || st.op === 'leads') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), parts = [];
     if (q.pitch) parts.push(q.rigid ? `pitch shift ${sg(q.pitch)} px` : `pitch bend ${sg(q.pitch)} px`); if (q.length) parts.push(`length ${sg(q.length)} px`); if (q.skew) parts.push(`skew ${sg(q.skew)}° at ${Math.round((q.bendAt ?? .25) * 100)}%`); if (q.width) parts.push(`width ${sg(q.width)} px`);
     return st.op === 'leads' ? `Lead defect on ${st.boxes.length} leads at ${pc(st.boxes[0].fx)}, ${pc(st.boxes[0].fy)}: ${parts.join(', ') || 'no change'}` : `Lead defect at ${pc(st.fx)}, ${pc(st.fy)}: ${parts.join(', ') || 'no change'}`; }
@@ -4155,11 +4211,14 @@ tplInit();
 /* ---------- mark defects (broken, extra, shift, contrast, missing) ---------- */
 let mark = null, markDraft = null, markRaf = 0, markMode = 'broken';
 try { markMode = localStorage.getItem('tiffEditorMarkMode') || 'broken'; } catch (e) {}
-const MARK_NAMES = {broken: 'Broken Mark', extra: 'Extra Mark', shift: 'Shift Mark', contrast: 'Contrast Mark', missing: 'Missing Mark'};
+const MARK_NAMES = {broken: 'Broken Mark', extra: 'Extra Mark', shift: 'Shift Mark', contrast: 'Contrast Mark', missing: 'Missing Mark', scratch: 'Scratch Mark'};
+const SCR_NAMES = {cut: 'scratched off', multi: 'several scratches', cross: 'crossed scratches', bright: 'bright line', dark: 'dark line', scuff: 'worn band'};
+let markStyle = 'cut'; try { markStyle = localStorage.getItem('tiffEditorScratchStyle') || 'cut'; } catch (e) {}
 function markParams() {
   return {mode: markMode, polarity: $('mPol').value, thr: mark && mark.manualThr ? +$('mThr').value / 100 : null, seed: mark ? mark.seed : 1,
     amount: markMode === 'broken' ? +$('mBreaks').value : +$('mExtraN').value, size: markMode === 'broken' ? +$('mGap').value : +$('mExtraL').value,
-    dx: +$('mDx').value, dy: +$('mDy').value, angle: +$('mAngle').value, contrast: +$('mContrast').value, strength: +$('mStrength').value};
+    dx: +$('mDx').value, dy: +$('mDy').value, angle: +$('mAngle').value, contrast: +$('mContrast').value, strength: +$('mStrength').value,
+    style: markStyle, sAngle: +$('mSAngle').value, sWidth: +$('mSWidth').value, sCount: +$('mSCount').value, sStrength: +$('mSStrength').value};
 }
 const markActive = P => P.mode === 'shift' ? !!(P.dx || P.dy || P.angle) : P.mode === 'contrast' ? P.contrast !== 0 : true;
 function setMarkMode(m) {
@@ -4180,11 +4239,14 @@ function markUI() {
   $('mBreaksO').textContent = $('mBreaks').value; $('mGapO').textContent = $('mGap').value + ' px'; $('mExtraNO').textContent = $('mExtraN').value; $('mExtraLO').textContent = $('mExtraL').value + ' px';
   $('mDxO').textContent = sg(+$('mDx').value) + ' px'; $('mDyO').textContent = sg(+$('mDy').value) + ' px'; $('mAngleO').textContent = sg(+$('mAngle').value) + '°';
   $('mContrastO').textContent = sg(+$('mContrast').value) + '%'; $('mStrengthO').textContent = $('mStrength').value + '%';
+  $('mSAngleO').textContent = sg(+$('mSAngle').value) + '°'; $('mSWidthO').textContent = $('mSWidth').value + ' px'; $('mSCountO').textContent = $('mSCount').value; $('mSStrengthO').textContent = $('mSStrength').value + '%';
+  document.querySelectorAll('[data-ms]').forEach(b => b.setAttribute('aria-checked', b.dataset.ms === markStyle)); $('mSCountW').hidden = markStyle !== 'multi';
   const i = mark && mark.info, P = markParams();
-  $('mApply').disabled = !(i && (i.n || markMode === 'extra') && markActive(P));
+  const free = markMode === 'extra' || (markMode === 'scratch' && /bright|dark/.test(markStyle));
+  $('mApply').disabled = !(i && (i.n || free) && markActive(P));
   if (!mark) { $('markInfo').textContent = `${MARK_NAMES[markMode]}: draw a box around the marking (text, logo or dot) on the package.`; $('mThrO').textContent = 'auto'; return; }
-  if (!i || (!i.n && markMode !== 'extra')) { $('markInfo').textContent = 'No marking found in the box. Try a bigger box, or set “Marking looks” and the threshold by hand.'; return; }
-  const what = {broken: 'Gaps are cut across the strokes. Use Shuffle for other positions.', extra: 'Extra strokes are added near the marking. Use Shuffle for other positions.', shift: 'Move the sliders to shift or turn the marking.', contrast: 'Below 0 makes the marking fainter, above 0 stronger.', missing: 'The marking in the box is removed and the surface filled in.'}[markMode];
+  if (!i || (!i.n && !free)) { $('markInfo').textContent = 'No marking found in the box. Try a bigger box, or set “Marking looks” and the threshold by hand.'; return; }
+  const what = {scratch: 'A scratch runs across the marking. Pick the kind, set direction and width, and use Shuffle for other positions.', broken: 'Gaps are cut across the strokes. Use Shuffle for other positions.', extra: 'Extra strokes are added near the marking. Use Shuffle for other positions.', shift: 'Move the sliders to shift or turn the marking.', contrast: 'Below 0 makes the marking fainter, above 0 stronger.', missing: 'The marking in the box is removed and the surface filled in.'}[markMode];
   $('markInfo').textContent = `Found ${i.n} ${i.polarity} mark piece${i.n === 1 ? '' : 's'} (stroke about ${Math.round(i.stroke)} px). ${what} Press Enter to apply.`;
   if (!mark.manualThr) { $('mThr').value = Math.round(i.thr * 100); $('mThrO').textContent = 'auto (' + Math.round(i.thr * 100) + ')'; } else $('mThrO').textContent = $('mThr').value;
 }
@@ -4194,7 +4256,7 @@ function updateMark() {
     if (!mark) return;
     const pg = doc.pages[page], b = mark.box, P = markParams();
     mark.info = TC.markInfo(pg, b.x, b.y, b.w, b.h, P);
-    if (mark.info && (mark.info.n || P.mode === 'extra') && markActive(P)) {
+    if (mark.info && (mark.info.n || P.mode === 'extra' || (P.mode === 'scratch' && /bright|dark/.test(P.style))) && markActive(P)) {
       const m = Math.ceil(Math.abs(P.dx) + Math.abs(P.dy) + (P.angle ? Math.hypot(b.w, b.h) / 2 : 0) + 6);
       const x0 = Math.max(0, b.x - m), y0 = Math.max(0, b.y - m), x1 = Math.min(pg.w, b.x + b.w + m), y1 = Math.min(pg.h, b.y + b.h + m);
       const sub = TC.crop(pg, x0, y0, x1 - x0, y1 - y0), wp = TC.markWarp(sub, b.x - x0, b.y - y0, b.w, b.h, P);
@@ -4217,19 +4279,20 @@ function applyMark() {
   if (!mark || !mark.info) return;
   const pg = doc.pages[page], b = mark.box, P = markParams();
   if (!markActive(P)) return msg('warn', 'Move a slider first.');
-  if (!mark.info.n && P.mode !== 'extra') return;
+  if (!mark.info.n && P.mode !== 'extra' && !(P.mode === 'scratch' && /bright|dark/.test(P.style))) return;
   const st = {op: 'mark', fx: b.x / pg.w, fy: b.y / pg.h, fw: b.w / pg.w, fh: b.h / pg.h, refW: pg.w, P: {...P, thr: mark.manualThr ? P.thr : null}};
   mark = null; edit(st, {only: true}); markUI();
   msg('ok', `${MARK_NAMES[P.mode]} applied. Draw another box to continue, or Undo to take it back.`);
 }
 function clearMarkSettings() {
   $('mBreaks').value = 4; $('mGap').value = 3; $('mExtraN').value = 2; $('mExtraL').value = 20; $('mDx').value = 0; $('mDy').value = 0; $('mAngle').value = 0;
-  $('mContrast').value = -50; $('mStrength').value = 100; $('mPol').value = 'auto'; $('mThr').value = 50;
+  $('mContrast').value = -50; $('mStrength').value = 100; $('mSAngle').value = -25; $('mSWidth').value = 3; $('mSCount').value = 3; $('mSStrength').value = 100; $('mPol').value = 'auto'; $('mThr').value = 50;
 }
 $('mApply').onclick = applyMark;
 $('mReset').onclick = () => { clearMarkSettings(); if (mark) { mark.manualThr = false; mark.seed = 1; updateMark(); } markUI(); };
 $('mShuffle').onclick = () => { if (!mark) return; mark.seed = (mark.seed || 1) + 1; updateMark(); };
-['mBreaks', 'mGap', 'mExtraN', 'mExtraL', 'mDx', 'mDy', 'mAngle', 'mContrast', 'mStrength'].forEach(id => $(id).addEventListener('input', () => { markUI(); if (mark) updateMark(); }));
+document.querySelectorAll('[data-ms]').forEach(b => b.addEventListener('click', () => { markStyle = b.dataset.ms; try { localStorage.setItem('tiffEditorScratchStyle', markStyle); } catch (e) {} markUI(); if (mark) updateMark(); }));
+['mBreaks', 'mGap', 'mExtraN', 'mExtraL', 'mDx', 'mDy', 'mAngle', 'mContrast', 'mStrength', 'mSAngle', 'mSWidth', 'mSCount', 'mSStrength'].forEach(id => $(id).addEventListener('input', () => { markUI(); if (mark) updateMark(); }));
 $('mPol').addEventListener('change', () => { if (mark) updateMark(); markUI(); });
 $('mThr').addEventListener('input', () => { if (mark) { mark.manualThr = true; updateMark(); } });
 $('mShow').addEventListener('change', drawOv);
