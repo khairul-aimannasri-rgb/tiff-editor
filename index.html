@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231434; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612231527; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -146,6 +146,16 @@ button,input,select{font:inherit;color:inherit}
 .status{display:flex;gap:16px;flex-wrap:wrap;padding:8px max(1.5vw,10px);color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 .status b{color:var(--ink);font-weight:500}
 #updWrap{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}#updWrap:not([hidden])+.btn{margin-left:0}#updWrap[hidden]{display:none}#updTxt b{color:var(--acc,#4fc1c6);font-weight:600}
+.vgrid{position:absolute;inset:0;display:none;gap:8px;padding:8px;overflow:auto;grid-auto-rows:minmax(260px,1fr)}
+.vgrid.on{display:grid}
+.vcell{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;border:2px solid #2a3561;border-radius:6px;background:#0d1226;cursor:pointer}
+.vcell.cur{border-color:#4a8cff;cursor:default}
+.vhead{display:flex;align-items:center;gap:10px;padding:5px 8px 5px 10px;background:#090d1c;font-size:13px;color:#c7cde0;border-bottom:1px solid #1c2448;white-space:nowrap;overflow:hidden}
+.vhead b{color:#5ee08a;font-weight:700}.vhead .vinfo{overflow:hidden;text-overflow:ellipsis;flex:1}
+.vhead button{flex:none;width:28px;height:26px;border:0;border-radius:6px;background:none;color:#c7cde0;cursor:pointer;display:grid;place-items:center}.vhead button:hover{background:#1c2550}
+.vbody{position:relative;flex:1;min-height:0;overflow:hidden}
+.vbody .vthumb{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 16px)}
+.vbody .scroller{padding:8px}
 .pages{display:none;gap:8px;padding:8px max(1.5vw,10px);overflow-x:auto;border-top:1px solid var(--line)}
 .pages.on{display:flex}
 .pg{flex:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
@@ -218,6 +228,7 @@ button,input,select{font:inherit;color:inherit}
     </div>
   </div>
   <div class="stage" id="stage">
+    <div class="vgrid" id="vgrid"></div>
     <div class="scroller" id="scroller"><div class="frame" id="frame"><canvas id="view" width="10" height="10"></canvas><canvas id="ov" width="10" height="10"></canvas><div id="cropBox"></div><input id="tedit" class="tedit" autocomplete="off" spellcheck="false" aria-label="Type your text"></div></div>
     <div class="drop">Drop a .tif to open it, or a picture to insert it</div>
     <div class="selbar" id="selBar" hidden role="toolbar" aria-label="Selection">
@@ -2629,6 +2640,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;   // the page as loaded, before any script changes it
 const TC = window.TiffCore, $ = id => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d'), frame = $('frame'), stage = $('stage');
+let ORIG = new WeakSet(), viewMax = false;   // pages as they were opened (to mark views 'edited'); one view enlarged
 let doc = null, page = 0, hist = [], fut = [], scale = 1, base = null, cropOn = false, crop = null, dirty = false;
 const MAXP = 1600;  // longest side of the on-screen preview
 
@@ -2655,6 +2667,64 @@ function sample() {
   return {name: 'sample.tif', steps: [[]], pages: [{w, h, kind: 'rgb', ch: 3, bits: 8, max: 255, alpha: false, data: d, cmp: 5, pred: 1, tags, origBps: 8, origPhot: 2, extra: 2, note: ''}]};
 }
 
+/* ---------- all pages side by side: each page is a view; the selected view is the one you edit ---------- */
+const VG = {cells: [], thumbs: new WeakMap(), doc: null, rt: 0};
+const gridOn = () => !!doc && doc.pages.length > 1;
+function typeLabel(p) {
+  const a = p.alpha ? ' + alpha' : '';
+  return p.kind === 'gray' ? `${p.bits}-bit grey${a}` : p.kind === 'palette' ? `${p.origBps || p.bits}-bit palette${a}` : p.kind === 'cmyk' ? `${p.bits * 4}-bit CMYK${a}` : p.kind === 'bilevel' ? '1-bit black & white' : `${p.bits * 3}-bit RGB${a}`;
+}
+function viewThumb(i, box) {   // a scaled picture of a page for a view that is not being edited (cached per page version and size)
+  const pg = doc.pages[i], bw = Math.max(40, box.clientWidth - 16), bh = Math.max(40, box.clientHeight - 16), dpr = devicePixelRatio || 1;
+  const f = Math.min(1, bw * dpr / pg.w, bh * dpr / pg.h), w = Math.max(1, Math.round(pg.w * f)), h = Math.max(1, Math.round(pg.h * f));
+  let c = VG.thumbs.get(pg);
+  if (!c || c.width !== w || c.height !== h) {
+    c = document.createElement('canvas'); c.className = 'vthumb'; c.width = w; c.height = h;
+    const src = f < 1 ? TC.resize(pg, w, h) : pg; c.getContext('2d').putImageData(new ImageData(TC.toRGBA(src), w, h), 0, 0); VG.thumbs.set(pg, c);
+  }
+  const sc = Math.min(bw / pg.w, bh / pg.h); c.style.width = Math.round(pg.w * sc) + 'px'; c.style.height = Math.round(pg.h * sc) + 'px';
+  return c;
+}
+const ICON_MAX = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const ICON_MIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+function viewsUI() {
+  const g = $('vgrid');
+  if (!gridOn()) { g.classList.remove('on'); g.innerHTML = ''; VG.cells = []; if (scroller.parentNode !== stage) stage.insertBefore(scroller, g.nextSibling); return; }
+  const n = doc.pages.length, show = viewMax ? [page] : doc.pages.map((_, i) => i);
+  g.classList.add('on');
+  const cols = show.length === 1 ? 1 : show.length <= 4 ? 2 : 3, rows = Math.ceil(show.length / cols);
+  g.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`; g.style.gridAutoRows = rows <= 2 ? '1fr' : 'minmax(260px, 1fr)';
+  if (VG.doc !== doc || VG.cells.length !== show.length || VG.cells.some((c, k) => c.i !== show[k])) {
+    VG.doc = doc; g.innerHTML = '';
+    VG.cells = show.map(i => {
+      const cell = document.createElement('div'); cell.className = 'vcell'; cell.dataset.v = i;
+      const head = document.createElement('div'); head.className = 'vhead';
+      const t = document.createElement('b'); t.textContent = 'View ' + (i + 1); const info = document.createElement('span'); info.className = 'vinfo';
+      const mx = document.createElement('button'); mx.title = viewMax ? 'Show all views' : 'Enlarge this view'; mx.innerHTML = viewMax ? ICON_MIN : ICON_MAX;
+      mx.onclick = e => { e.stopPropagation(); if (i !== page) selectView(i); viewMax = !viewMax; zoomK = null; viewsUI(); render(); };
+      head.append(t, info, mx);
+      const body = document.createElement('div'); body.className = 'vbody';
+      cell.append(head, body); g.appendChild(cell);
+      cell.addEventListener('pointerdown', e => { if (i !== page && !e.target.closest('button')) { e.preventDefault(); selectView(i); } });
+      cell.addEventListener('dblclick', e => { if (e.target.closest('.vhead') && !e.target.closest('button')) { viewMax = !viewMax; zoomK = null; viewsUI(); render(); } });
+      return {i, cell, info, body};
+    });
+  }
+  for (const c of VG.cells) {
+    const pg = doc.pages[c.i], cur = c.i === page;
+    c.cell.classList.toggle('cur', cur);
+    c.info.textContent = `${pg.w} × ${pg.h} · ${typeLabel(pg)}${ORIG.has(pg) ? '' : ' · edited'}`;
+    if (cur) { if (scroller.parentNode !== c.body) { c.body.innerHTML = ''; c.body.appendChild(scroller); } }
+    else { const th = viewThumb(c.i, c.body); if (c.body.firstChild !== th || c.body.childNodes.length !== 1) { c.body.innerHTML = ''; c.body.appendChild(th); } }
+  }
+}
+function selectView(i) {
+  if (!doc || i === page) return;
+  commitObj(); if (typeof lead !== 'undefined') { lead = null; leadDraft = null; } if (typeof mark !== 'undefined') { mark = null; markDraft = null; }
+  page = i; zoomK = null; setCrop(false); viewsUI(); render();
+  if (typeof leadUI === 'function') leadUI(); if (typeof markUI === 'function') markUI();
+}
+
 /* ---------- rendering ---------- */
 let zoomK = null, resTimer = 0;            // zoomK: screen px per image px, null = fit to window
 const scroller = $('scroller');
@@ -2663,6 +2733,7 @@ function wantScale(k) {   // preview resolution: enough for the zoom level, capp
   return Math.min(1, cap, Math.max(MAXP / Math.max(pg.w, pg.h), k * (devicePixelRatio || 1)));
 }
 function render() {
+  viewsUI();
   const pg = doc.pages[page];
   scale = wantScale(curK());
   const pw = Math.max(1, Math.round(pg.w * scale)), ph = Math.max(1, Math.round(pg.h * scale));
@@ -2672,7 +2743,7 @@ function render() {
   fit(); drawPreview(); hideCrop(); refreshUI();
 }
 function fitK() {
-  const pg = doc.pages[page], pad = matchMedia('(max-width:820px)').matches ? 32 : 40;
+  const pg = doc.pages[page], pad = gridOn() ? 18 : matchMedia('(max-width:820px)').matches ? 32 : 40;
   return Math.max(.01, Math.min((scroller.clientWidth - pad) / pg.w, (scroller.clientHeight - pad) / pg.h));
 }
 const curK = () => zoomK ?? fitK();
@@ -2766,8 +2837,9 @@ function refreshUI() {
   if (n > 1) st.unshift(['Page', `${page + 1} of ${n}`]);
   $('status').innerHTML = st.map(() => '<span><span></span> <b></b></span>').join('');
   [...$('status').children].forEach((el, i) => { el.children[0].textContent = st[i][0]; el.children[1].textContent = st[i][1]; });
-  const pgs = $('pages'); pgs.classList.toggle('on', n > 1);
-  pgs.innerHTML = n > 1 ? doc.pages.map((_, i) => `<button class="pg${i === page ? ' cur' : ''}" data-p="${i}">Page ${i + 1}</button>`).join('') : '';
+  viewsUI();
+  const pgs = $('pages'); pgs.classList.toggle('on', n > 1 && viewMax);
+  pgs.innerHTML = n > 1 ? doc.pages.map((_, i) => `<button class="pg${i === page ? ' cur' : ''}" data-p="${i}">View ${i + 1}</button>`).join('') : '';
   const adj = adjVals().active; $('applyAdj').disabled = !adj; $('resetAdj').disabled = !adj;
   if (typeof foldSums === 'function') foldSums();
   const steps = doc.steps[page] || [], rec = $('rec');
@@ -4309,7 +4381,7 @@ function openBuffer(buf, name) {
     try {
       const pages = TC.load(buf);
       obj = null; objDrag = null; objUI();
-      doc = {name, pages, steps: pages.map(() => [])}; page = 0; zoomK = null; hist = []; fut = []; dirty = false; resetAdj(); setCrop(false);
+      doc = {name, pages, steps: pages.map(() => [])}; ORIG = new WeakSet(pages); viewMax = false; page = 0; zoomK = null; hist = []; fut = []; dirty = false; resetAdj(); setCrop(false);
       msg('ok', `Opened ${name}.`);
     } catch (e) { msg('warn', `Couldn't open ${name}: ${e.message || e}. Is it a TIFF file?`); }
     busy(false); if (doc) render();
@@ -4449,7 +4521,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && tool) { setTool(null); msg('', ''); }
   else if (!mod && !e.altKey && !e.target.matches('input,select,textarea') && KEYS[e.key.toLowerCase()] !== undefined) setTool(KEYS[e.key.toLowerCase()] === tool ? null : KEYS[e.key.toLowerCase()]);
 });
-const stageRO = new ResizeObserver(() => { if (doc) { fit(); refreshUI(); } }); stageRO.observe(stage);
+const stageRO = new ResizeObserver(() => { if (doc) { fit(); refreshUI(); clearTimeout(VG.rt); VG.rt = setTimeout(() => { VG.thumbs = new WeakMap(); viewsUI(); }, 150); } }); stageRO.observe(stage);
 
 doc = sample(); render();
 msg('ok', 'Sample image loaded. Open or drop your own .tif to edit it.');
