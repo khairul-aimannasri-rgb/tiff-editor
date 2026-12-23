@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231405; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612231434; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -276,6 +276,11 @@ button,input,select{font:inherit;color:inherit}
 .objbar{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--crop);background:#f7e46314}.objbar p{margin:0 0 8px;font-size:13.5px}
 .modal{position:fixed;inset:0;z-index:20;background:#05091dcc;display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
+.savebox{width:min(520px,100%)}.saverow{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}
+.saveprev{width:110px;height:110px;flex:none;border-radius:10px;display:grid;place-items:center;overflow:hidden;background:repeating-conic-gradient(#d9dce5 0 25%,#fff 0 50%) 0 0/14px 14px}
+.saveprev canvas{max-width:110px;max-height:110px}
+.savechk{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.savechk small{color:var(--mute)}.savechk.off{opacity:.55;cursor:default}
 .mbox{width:min(880px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 24px 60px #000a}
 .mhead{display:flex;align-items:center;justify-content:space-between}.mhead h2{font:800 22px "Red Hat Display","Segoe UI",sans-serif;margin:0}
 .mtop{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}.mtop .tin{flex:1;min-width:180px;margin:0}
@@ -392,11 +397,9 @@ button,input,select{font:inherit;color:inherit}
   <div class="row" style="margin:-2px 0 8px"><button class="btn" data-prot="-90" title="Rotate 90° left">⟲ 90°</button><button class="btn" data-prot="90" title="Rotate 90° right">⟳ 90°</button><button class="btn" data-prot="180" title="Turn upside down">180°</button><button class="btn" data-prot="0" title="Back to 0°">0°</button></div>
   <p class="hint" style="margin:0 0 10px">Or drag the round handle above the piece. Shift snaps to 15°. Keys: [ and ].</p>
   <div class="sl"><label for="pStr">Strength</label><output id="pStrO">100%</output><input type="range" id="pStr" min="5" max="100" value="100"></div>
-  <label class="fl">Save this piece as a template<input id="tplName" class="tin" placeholder="Name, e.g. Crack long" maxlength="60"></label>
-  <label class="fl">Group<select id="tplCat" class="tin"></select></label>
-  <label class="fl" id="tplCatNewW" hidden>New group name<input id="tplCatNew" class="tin" placeholder="e.g. Void, Burr, Delamination" maxlength="40"></label>
-  <label class="chk" id="tplShareW" hidden style="margin:-4px 0 8px"><input type="checkbox" id="tplShare" checked> <span id="tplShareTxt">Share with my team (everyone using this TIFF Editor link gets it)</span></label>
-  <button class="btn" id="tplSave" style="width:100%;margin:-4px 0 10px">Save template</button>
+  <div hidden><input id="tplName"><select id="tplCat"></select><div id="tplCatNewW"><input id="tplCatNew"></div></div>
+  <label class="chk" id="tplShareW" hidden style="display:none!important"><input type="checkbox" id="tplShare" checked> <span id="tplShareTxt">Share with my team (everyone using this TIFF Editor link gets it)</span></label>
+  <button class="btn" id="tplSave" style="width:100%;margin:2px 0 10px">Save as template…</button>
   </div>
   <div id="toolOpts" class="piece" hidden>
   <h2 style="margin-top:0" id="toolOptsT">Tool options</h2>
@@ -466,6 +469,21 @@ button,input,select{font:inherit;color:inherit}
   <div class="msg" id="msg" role="status"></div>
 </aside>
 </main>
+<div class="modal" id="saveModal" hidden role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+  <div class="mbox savebox">
+    <div class="mhead"><h2 id="saveTitle">Save as template</h2><button class="ic" id="saveX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="saverow"><div class="saveprev" id="savePrev"></div>
+      <div style="flex:1;min-width:0">
+        <label class="fl">Name<input id="saveName" class="tin" maxlength="60" placeholder="e.g. White chip, line 3"></label>
+        <label class="fl">Group<select id="saveCat" class="tin"></select></label>
+        <label class="fl" id="saveCatNewW" hidden>New group name<input id="saveCatNew" class="tin" maxlength="40" placeholder="e.g. Void, Burr, Delamination"></label>
+      </div></div>
+    <div class="fl" style="margin-bottom:6px">Save to</div>
+    <label class="chk savechk"><input type="checkbox" id="saveLocal" checked> <span><b>This PC</b><br><small>Only you see it, also offline.</small></span></label>
+    <label class="chk savechk" id="saveTeamW"><input type="checkbox" id="saveTeam"> <span><b id="saveTeamName">Team library</b><br><small id="saveTeamNote"></small></span></label>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="saveCancel">Cancel</button><button class="btn pri" id="saveGo">Save</button></div>
+  </div>
+</div>
 <div class="modal" id="tplModal" hidden role="dialog" aria-modal="true" aria-labelledby="tplTitle">
   <div class="mbox">
     <div class="mhead"><h2 id="tplTitle">Package Defect</h2><button class="ic" id="tplClose" aria-label="Close">✕</button></div>
@@ -3769,16 +3787,16 @@ function teamMerge() {
   tpls = tpls.filter(t => !t.team).concat(TEAM.list, TF.list, GD.list).sort((a, b) => a.name.localeCompare(b.name));
   if (!$('tplModal').hidden) renderTpls(); if (!$('pieceW').hidden) fillTplCat();
 }
-async function teamSave(t) {
-  if (GD.ok) return gdSave(t);
-  if (TF.dir) return tfSave(t);
+async function teamSave(t, o = {}) {
+  if (GD.ok) return gdSave(t, o);
+  if (TF.dir) return tfSave(t, o);
   msg('', `Sharing “${t.name}” with your team…`);
   try {
     const up = await TEAM.assets.upload(new Blob([teamPack(t)], {type: 'application/json'}));
     await TEAM.db.collection('templates').doc(t.id).set({name: t.name, cat: t.cat || '', asset: up.id, by: TEAM.me || '', created: new Date().toISOString()});
     msg('ok', `Saved “${t.name}” in ${t.cat || 'My templates'} and shared it with your team. Everyone who opens this TIFF Editor link can now insert it.`);
   } catch (e) {
-    addTpl(t); TEAM.canWrite = false; $('tplShareW').hidden = true;
+    if (!o.keepLocal) addTpl(t); TEAM.canWrite = false; $('tplShareW').hidden = true;
     msg('warn', `Saved “${t.name}” on this PC only: it could not be shared (${(e && e.message) || 'not allowed'}). To share templates you need permission to contribute to this TIFF Editor; ask its owner.`);
   }
 }
@@ -3838,10 +3856,10 @@ async function tfWrite(t) {
   const fh = await TF.dir.getFileHandle(name, {create: true}), w = await fh.createWritable(); await w.write(JSON.stringify(j)); await w.close();
   return name;
 }
-async function tfSave(t) {
+async function tfSave(t, o = {}) {
   try { t.byName = TF.name; await tfWrite(t); await tfScan();
     msg('ok', `Saved “${t.name}” in ${t.cat || 'My templates'} and put it in the team folder “${TF.dir.name}”. Everyone using that folder will see it.`);
-  } catch (e) { addTpl(t); msg('warn', `Saved “${t.name}” on this PC only: the team folder could not be written (${(e && e.message) || 'not allowed'}).`); }
+  } catch (e) { if (!o.keepLocal) addTpl(t); msg('warn', `Saved “${t.name}” on this PC only: the team folder could not be written (${(e && e.message) || 'not allowed'}).`); }
 }
 $('tfPick').onclick = async () => { try { const h = await showDirectoryPicker({id: 'tiffTeam', mode: 'readwrite'}); await tfUse(h); } catch (e) { if (e && e.name !== 'AbortError') msg('warn', 'That folder cannot be used: ' + e.message); } };
 $('tfConnect').onclick = async () => { try { if ((await TF.saved.requestPermission({mode: 'readwrite'})) === 'granted') await tfUse(TF.saved); } catch (e) { msg('warn', 'Could not connect to the team folder: ' + ((e && e.message) || e)); } };
@@ -3886,12 +3904,12 @@ async function gdWrite(t) {
   const r = await gdPost({action: 'save', name: t.file || (t.id.replace(/[^a-z0-9]/gi, '') + TF_EXT), text: JSON.stringify(j)});
   if (!r || !r.ok) throw new Error((r && r.error) || 'no connection');
 }
-async function gdSave(t) {
+async function gdSave(t, o = {}) {
   if (!TF.name) { const v = (prompt('Your name, shown on templates you share (optional):', '') || '').trim().slice(0, 40); TF.name = v; try { localStorage.setItem('tiffEditorMyName', v); } catch (e) {} }
   msg('', `Sharing “${t.name}” to Google Drive…`);
   try { t.byName = TF.name; await gdWrite(t); await gdScan();
     msg('ok', `Saved “${t.name}” in ${t.cat || 'My templates'} and shared it through Google Drive ${gdLabel()}. Colleagues see it next time they open the Package Defect list.`);
-  } catch (e) { addTpl(t); msg('warn', `Saved “${t.name}” on this PC only: Google Drive could not be reached (${e.message}). Check the internet connection and try again.`); }
+  } catch (e) { if (!o.keepLocal) addTpl(t); msg('warn', `Saved “${t.name}” on this PC only: Google Drive could not be reached (${e.message}). Check the internet connection and try again.`); }
 }
 $('gdRefresh').onclick = () => { GD.cache.clear(); gdScan(); };
 $('gdSet').onclick = async () => {
@@ -3946,6 +3964,7 @@ function chosenGroup() {
 }
 function savePieceTpl() {
   if (!obj || obj.tool !== 'image') return;
+  return openSaveDlg({clip: obj.clip, opts: obj.opts, opacity: obj.opacity, name: obj.inserted || ''});
   const cat = chosenGroup(); if (!cat) { $('tplCatNew').focus(); return msg('warn', 'Type a name for the new group.'); }
   const name = $('tplName').value.trim() || obj.inserted || `Template ${tpls.length + 1}`;
   const t = encodeTpl(name, obj.clip, obj.opts, obj.opacity); if (cat !== 'My templates') t.cat = cat;
@@ -3955,12 +3974,54 @@ function savePieceTpl() {
   msg('ok', `Saved template “${name}” in ${cat}. Find it under Package Defect → ${cat}.`);
 }
 function saveSelTpl() {
-  if (!sel) return msg('warn', 'Select an area first.');
+  if (!sel) return msg('warn', 'Draw a shape around the defect first.');
   const pg = doc.pages[page], c = TC.crop(pg, sel.x, sel.y, sel.w, sel.h), m = selMask(sel); if (m) c.mask = m;
-  const name = `${(doc.name || 'image').replace(/\.tiff?$/i, '')} area ${tpls.length + 1}`;
-  addTpl(encodeTpl(name, c, null, 1));
-  msg('ok', `Saved the selection as template “${name}”. Rename it or change its group under Package Defect.`);
+  openSaveDlg({clip: c, opts: null, opacity: 1, name: ''});
 }
+/* ---------- "Save as template" dialog: name, group, and where to keep it (this PC, the team library, or both) ---------- */
+let SAVE = null;
+function teamTarget() {   // which team library this editor can save to right now
+  if (GD.ok) return {ok: true, name: 'Google Drive team library', note: `Saved in the shared Google Drive folder${GD.folder ? ' “' + GD.folder + '”' : ''}. Everyone's editor gets it when online.`};
+  if (TF.dir) return {ok: true, name: 'Team folder', note: `Saved in “${TF.dir.name}”. Everyone using that folder gets it.`};
+  if (TEAM.ok && TEAM.canWrite) return {ok: true, name: 'Team (this TIFF Editor link)', note: 'Everyone who opens this TIFF Editor link gets it.'};
+  if (GD.url) return {ok: false, name: 'Google Drive team library', note: navigator.onLine ? 'Can’t be reached right now, so it can’t be shared yet.' : 'Offline: connect to the internet to share.'};
+  if (TF.saved) return {ok: false, name: 'Team folder', note: 'Not connected: open Package Defect and click Connect.'};
+  if (TEAM.ok) return {ok: false, name: 'Team (this TIFF Editor link)', note: 'You need “can contribute” access to share. Ask the owner.'};
+  return {ok: false, name: 'Team library', note: STANDALONE ? 'Not set up: choose a team folder under Package Defect → All defect templates.' : 'Not available here.'};
+}
+function openSaveDlg(src) {
+  SAVE = src; const tt = teamTarget();
+  const fake = {clip: src.clip, opts: {...pieceDefaults(), ...(src.opts || {})}}, pv = pieceIdentity(fake) ? clipCanvas(fake.clip) : processPiece(fake);
+  $('savePrev').innerHTML = ''; $('savePrev').appendChild(pv);
+  $('saveName').value = src.name || ''; $('saveName').placeholder = `${(doc.name || 'image').replace(/\.tiff?$/i, '')} defect ${tpls.length + 1}`;
+  groupOptions($('saveCat'), tplCatLast); $('saveCatNewW').hidden = true; $('saveCatNew').value = '';
+  let pref = {local: true, team: true}; try { pref = JSON.parse(localStorage.getItem('tiffEditorSaveTo')) || pref; } catch (e) {}
+  $('saveLocal').checked = pref.local !== false || !tt.ok;
+  $('saveTeam').checked = tt.ok && pref.team !== false; $('saveTeam').disabled = !tt.ok; $('saveTeamW').classList.toggle('off', !tt.ok);
+  $('saveTeamName').textContent = tt.name; $('saveTeamNote').textContent = tt.note;
+  $('saveModal').hidden = false; setTimeout(() => $('saveName').focus(), 30);
+}
+function closeSaveDlg() { $('saveModal').hidden = true; SAVE = null; }
+$('saveCat').addEventListener('change', () => { $('saveCatNewW').hidden = $('saveCat').value !== '__new'; if ($('saveCat').value === '__new') $('saveCatNew').focus(); });
+async function doSaveDlg() {
+  if (!SAVE) return;
+  let cat = $('saveCat').value;
+  if (cat === '__new') { const v = $('saveCatNew').value.trim().replace(/\s+/g, ' '); if (!v) { $('saveCatNew').focus(); return; } cat = tplGroups().find(g => g.toLowerCase() === v.toLowerCase()) || v; }
+  const local = $('saveLocal').checked, team = $('saveTeam').checked && !$('saveTeam').disabled;
+  if (!local && !team) return msg('warn', 'Tick at least one place to save it.');
+  const name = $('saveName').value.trim() || $('saveName').placeholder;
+  try { localStorage.setItem('tiffEditorSaveTo', JSON.stringify({local, team})); localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {}
+  tplCatLast = cat;
+  const src = SAVE, make = () => { const t = encodeTpl(name, src.clip, src.opts, src.opacity); if (cat !== 'My templates') t.cat = cat; return t; };
+  closeSaveDlg();
+  if (local) addTpl(make());
+  if (team) await teamSave(make(), {keepLocal: local});
+  else msg('ok', `Saved “${name}” in ${cat} on this PC. Find it under Package Defect → ${cat}.`);
+  if (!$('pieceW').hidden) fillTplCat();
+}
+$('saveGo').onclick = doSaveDlg; $('saveCancel').onclick = closeSaveDlg; $('saveX').onclick = closeSaveDlg;
+$('saveModal').addEventListener('click', e => { if (e.target === $('saveModal')) closeSaveDlg(); });
+$('saveModal').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeSaveDlg(); if (e.key === 'Enter' && e.target.tagName !== 'SELECT') { e.preventDefault(); doSaveDlg(); } });
 const tplJson = () => JSON.stringify(tpls.filter(t => !t.team).map(({deleted, ...t}) => t)).replace(/</g, '\\u003c');
 async function exportTpls() {
   if (!tpls.length) return msg('warn', 'There are no templates to export yet.');
