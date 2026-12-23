@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231343; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612231359; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -296,7 +296,7 @@ button,input,select{font:inherit;color:inherit}
 .tcard .meta{padding:8px 10px;font-size:13px}.tcard .meta b{display:block;font-weight:600;overflow-wrap:anywhere}.tcard .meta span{color:var(--mute);font-size:12px}
 .tcard .acts{display:flex;border-top:1px solid var(--line)}.tcard .acts button{flex:1;min-height:36px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:12.5px}
 .tcard .acts button:hover{color:var(--ink);background:var(--panel2)}
-#tfBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px;color:var(--mute)}#tfBar[hidden]{display:none}#tfBar b{color:var(--ink)}#tfBar .btn{min-height:30px;padding:0 12px;font-size:13px}#tfTxt{flex:1;min-width:200px}
+#gdBar,#tfBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px;color:var(--mute)}#gdBar[hidden],#tfBar[hidden]{display:none}#gdBar b,#tfBar b{color:var(--ink)}#gdBar .btn,#tfBar .btn{min-height:30px;padding:0 12px;font-size:13px}#tfTxt,#gdTxt{flex:1;min-width:200px}
 .tcard .pick{position:relative}.tteam{position:absolute;left:4px;top:4px;background:#4fc1c6;color:#0b1433;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px}
 .tcard .acts .tro{flex:1;text-align:center;color:var(--mute);font-size:11px;line-height:28px}
 .tempty{grid-column:1/-1;color:var(--mute);padding:24px;text-align:center;border:1px dashed var(--line);border-radius:12px}
@@ -473,6 +473,7 @@ button,input,select{font:inherit;color:inherit}
       <button class="btn pri" id="tplFromFile">Load file from this PC</button>
       <input id="tplSearch" class="tin" placeholder="Search templates" aria-label="Search templates">
     </div>
+    <div id="gdBar" class="tfbar" hidden><span class="tfIco">☁️</span><span id="gdTxt"></span><button class="btn" id="gdRefresh" hidden>Refresh</button><button class="btn" id="gdSet">Connect Google Drive…</button></div>
     <div id="tfBar" hidden><span class="tfIco">📁</span><span id="tfTxt"></span><button class="btn" id="tfConnect" hidden>Connect</button><button class="btn" id="tfPick">Choose team folder…</button><button class="btn" id="tfRefresh" hidden>Refresh</button><button class="btn" id="tfStop" hidden>Stop using</button></div>
     <p class="note" id="tplNote" style="margin:4px 0 10px"></p>
     <div id="tplFilter" hidden>Showing <b id="tplFilterName"></b><button class="btn" id="tplShowAll" style="min-height:30px;padding:0 12px">Show all</button></div>
@@ -3628,6 +3629,7 @@ $('insIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
    Kept in this browser (IndexedDB) and, in the offline file, can be built into the editor itself. */
 const TPL_DB = 'tiffEditorTemplates';
 let tpls = [], tplIdb = null;
+const GD = {url: '', list: [], cache: new Map(), folder: '', ok: false, busy: null};   // Google Drive team library through a small Apps Script web app
 const TF = {dir: null, saved: null, list: [], cache: new Map(), name: ''};   // team folder (offline file: a shared or Google Drive folder)
 const TEAM = {ok: false, db: null, assets: null, user: null, me: null, editor: false, list: [], cache: new Map(), canWrite: true};
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
@@ -3669,7 +3671,7 @@ async function tplInit() {
     else if (t.sample && have.sample && !have.deleted && have.data !== t.data) { Object.assign(have, {w: t.w, h: t.h, data: t.data, kind: t.kind, ch: t.ch, bits: t.bits, max: t.max, alpha: t.alpha, dtype: t.dtype, mask: t.mask}); idbPut(have); }   // a built-in sample was redrawn: take the new picture
     else if (t.cat && have.cat !== t.cat && !have.userCat) { have.cat = t.cat; idbPut(have); }
   }
-  tpls = [...byId.values()].filter(t => !t.deleted).concat(TEAM.list, TF.list).sort((a, b) => a.name.localeCompare(b.name));
+  tpls = [...byId.values()].filter(t => !t.deleted).concat(TEAM.list, TF.list, GD.list).sort((a, b) => a.name.localeCompare(b.name));
 }
 function addTpl(t) { tpls.push(t); tpls.sort((a, b) => a.name.localeCompare(b.name)); idbPut(t); }
 function tplThumb(t) {
@@ -3728,14 +3730,14 @@ function tplCard(t) {
     };
     if (t.team) {   // shared by someone on the team: show who; only they (or an editor of this TIFF Editor) can change it
       card.classList.add('team'); const tag = document.createElement('span'); tag.className = 'tteam'; tag.textContent = 'Team'; pick.appendChild(tag);
-      if (t.folder) { if (t.byName) sp.textContent += ' · shared by ' + t.byName; }
+      if (t.folder || t.gdrive) { if (t.byName) sp.textContent += ' · shared by ' + t.byName; }
       else if (TEAM.user && t.by) TEAM.user.profiles([t.by]).then(ps => { const who = t.by === TEAM.me ? 'you' : (ps[t.by] && ps[t.by].name) || 'a colleague'; sp.textContent += ' · shared by ' + who; });
-      if (!t.folder && !(t.by === TEAM.me || TEAM.editor)) { acts.append(Object.assign(document.createElement('span'), {className: 'tro', textContent: 'Shared'})); card.append(pick, meta, acts); return card; }
+      if (!t.folder && !t.gdrive && !(t.by === TEAM.me || TEAM.editor)) { acts.append(Object.assign(document.createElement('span'), {className: 'tro', textContent: 'Shared'})); card.append(pick, meta, acts); return card; }
     }
     acts.append(ren, mv, del); card.append(pick, meta, acts); return card;
   }
 }
-function openTpls(cat = null) { if (!doc) return; commitObj(); tfUI(); if (TF.dir) tfScan(); tplFilter = cat; $('tplTitle').textContent = cat ? 'Package Defect: ' + cat : 'Package Defect'; $('tplEmbed').hidden = !STANDALONE; $('tplSearch').value = ''; renderTpls(); $('tplModal').hidden = false; setTimeout(() => $('tplFromFile').focus(), 0); }
+function openTpls(cat = null) { if (!doc) return; commitObj(); tfUI(); gdUI(); if (GD.url) gdScan(); if (TF.dir) tfScan(); tplFilter = cat; $('tplTitle').textContent = cat ? 'Package Defect: ' + cat : 'Package Defect'; $('tplEmbed').hidden = !STANDALONE; $('tplSearch').value = ''; renderTpls(); $('tplModal').hidden = false; setTimeout(() => $('tplFromFile').focus(), 0); }
 function closeTpls() { $('tplModal').hidden = true; }
 function insertTpl(t) {
   closeTpls(); pasteClip(decodeTpl(t));
@@ -3764,10 +3766,11 @@ function teamPack(t) {   // compact JSON of a template (pixels deflated)
 }
 function teamUnpack(j) { const t = JSON.parse(j); if (t.z) t.data = b64(pako.inflate(unb64(t.data))); delete t.z; delete t.v; return t; }
 function teamMerge() {
-  tpls = tpls.filter(t => !t.team).concat(TEAM.list, TF.list).sort((a, b) => a.name.localeCompare(b.name));
+  tpls = tpls.filter(t => !t.team).concat(TEAM.list, TF.list, GD.list).sort((a, b) => a.name.localeCompare(b.name));
   if (!$('tplModal').hidden) renderTpls(); if (!$('pieceW').hidden) fillTplCat();
 }
 async function teamSave(t) {
+  if (GD.ok) return gdSave(t);
   if (TF.dir) return tfSave(t);
   msg('', `Sharing “${t.name}” with your team…`);
   try {
@@ -3780,8 +3783,10 @@ async function teamSave(t) {
   }
 }
 async function teamUpdate(t) {
+  if (t.gdrive) return gdWrite(t).then(() => gdScan());
   if (t.folder) return tfWrite(t); try { await TEAM.db.collection('templates').doc(t.docId).update({name: t.name, cat: t.cat || ''}); } catch (e) { msg('warn', 'Could not change the shared template: ' + ((e && e.message) || 'not allowed')); } }
 async function teamDelete(t) {
+  if (t.gdrive) { const r = await gdPost({action: 'delete', id: t.gid}); if (!r || !r.ok) msg('warn', 'Could not delete it from Google Drive: ' + ((r && r.error) || 'no connection')); GD.cache.delete(t.gid); return gdScan(); }
   if (t.folder) { try { await TF.dir.removeEntry(t.file); } catch (e) { msg('warn', 'Could not delete it from the team folder: ' + ((e && e.message) || 'not allowed')); } TF.cache.delete(t.file); return tfScan(); }
   try { await TEAM.db.collection('templates').doc(t.docId).delete(); } catch (e) { msg('warn', 'Could not delete the shared template: ' + ((e && e.message) || 'not allowed')); return; }
   if (t.asset) { try { await TEAM.assets.delete(t.asset); } catch (e) {} }
@@ -3802,8 +3807,10 @@ function tfUI() {
   const b = $('tfTxt').querySelector('b'); if (b) b.textContent = (TF.dir || TF.saved).name;
   $('tfConnect').hidden = !(TF.saved && !TF.dir); $('tfRefresh').hidden = !TF.dir; $('tfStop').hidden = !(TF.dir || TF.saved);
   $('tfPick').textContent = TF.dir || TF.saved ? 'Change…' : 'Choose team folder…';
-  $('tplShareW').hidden = !(TF.dir || (TEAM.ok && TEAM.canWrite));
-  if (TF.dir) $('tplShareTxt').textContent = 'Share with my team (saved in the team folder “' + TF.dir.name + '”)';
+  if (GD.url) $('tfBar').hidden = true;
+  $('tplShareW').hidden = !(GD.ok || TF.dir || (TEAM.ok && TEAM.canWrite));
+  if (GD.ok) $('tplShareTxt').textContent = 'Share with my team (saved in the Google Drive folder' + (GD.folder ? ' “' + GD.folder + '”' : '') + ')';
+  else if (TF.dir) $('tplShareTxt').textContent = 'Share with my team (saved in the team folder “' + TF.dir.name + '”)';
 }
 async function tfUse(h) {
   TF.dir = h; TF.saved = h; TF.cache.clear(); await tfKeep(h);
@@ -3840,6 +3847,65 @@ $('tfPick').onclick = async () => { try { const h = await showDirectoryPicker({i
 $('tfConnect').onclick = async () => { try { if ((await TF.saved.requestPermission({mode: 'readwrite'})) === 'granted') await tfUse(TF.saved); } catch (e) { msg('warn', 'Could not connect to the team folder: ' + ((e && e.message) || e)); } };
 $('tfRefresh').onclick = () => tfScan();
 $('tfStop').onclick = async () => { TF.dir = null; TF.saved = null; TF.list = []; TF.cache.clear(); await tfKeep(null); teamMerge(); tfUI(); msg('', 'Stopped using the team folder. Its templates stay in the folder.'); };
+/* ---------- Google Drive team library: the editor talks to an Apps Script web app that reads and writes the shared Drive folder ---------- */
+function gdLabel() { return GD.folder ? '“' + GD.folder + '”' : 'the team folder'; }
+function gdUI() {
+  const can = STANDALONE; $('gdBar').hidden = !can; if (!can) return;
+  const n = GD.list.length;
+  if (GD.url && GD.ok) $('gdTxt').innerHTML = `Google Drive team library <b></b> · ${n} shared template${n === 1 ? '' : 's'}. Everyone's editor loads these when online.`;
+  else if (GD.url) $('gdTxt').textContent = navigator.onLine ? 'Google Drive team library: connecting…' : 'Google Drive team library: offline. Shared templates load when the PC is back online.';
+  else $('gdTxt').textContent = 'Share templates through Google Drive: connect the team library once and everyone loads and saves them online.';
+  const b = $('gdTxt').querySelector('b'); if (b) b.textContent = GD.folder;
+  $('gdRefresh').hidden = !GD.url; $('gdSet').textContent = GD.url ? 'Change…' : 'Connect Google Drive…'; $('gdSet').hidden = !!window.TEAM_DRIVE_URL && GD.ok;
+  tfUI();
+}
+async function gdGet(q) { const r = await fetch(GD.url + (GD.url.includes('?') ? '&' : '?') + q + '&t=' + Date.now(), {cache: 'no-store', redirect: 'follow'}); return r.json(); }
+async function gdPost(o) { try { const r = await fetch(GD.url, {method: 'POST', body: JSON.stringify(o), redirect: 'follow'}); return await r.json(); } catch (e) { return null; } }   // text/plain: no pre-flight
+async function gdScan() {
+  if (!GD.url || !navigator.onLine) { gdUI(); return; }
+  if (GD.busy) return GD.busy;
+  GD.busy = (async () => {
+    try {
+      const r = await gdGet('action=list'); if (!r || !r.ok) throw new Error((r && r.error) || 'no answer');
+      GD.ok = true; GD.folder = r.folder || ''; const seen = new Set();
+      await Promise.all(r.files.map(async f => {
+        seen.add(f.id); const c = GD.cache.get(f.id); if (c && c.updated === f.updated) return;
+        try { const g = await gdGet('action=get&id=' + encodeURIComponent(f.id)); if (!g.ok) return; const u = teamUnpack(g.text);
+          const t = {...u, id: 'gdrive:' + f.id, team: true, gdrive: true, gid: f.id, file: f.name, byName: u.byName || ''}; if (!t.cat) delete t.cat;
+          GD.cache.set(f.id, {updated: f.updated, t}); } catch (e) {}
+      }));
+      for (const k of [...GD.cache.keys()]) if (!seen.has(k)) GD.cache.delete(k);
+      GD.list = [...GD.cache.values()].map(c => c.t); teamMerge();
+    } catch (e) { GD.ok = false; }
+    GD.busy = null; gdUI();
+  })();
+  return GD.busy;
+}
+async function gdWrite(t) {
+  const j = JSON.parse(teamPack(t)); j.byName = t.byName || TF.name || ''; j.id = t.id;
+  const r = await gdPost({action: 'save', name: t.file || (t.id.replace(/[^a-z0-9]/gi, '') + TF_EXT), text: JSON.stringify(j)});
+  if (!r || !r.ok) throw new Error((r && r.error) || 'no connection');
+}
+async function gdSave(t) {
+  if (!TF.name) { const v = (prompt('Your name, shown on templates you share (optional):', '') || '').trim().slice(0, 40); TF.name = v; try { localStorage.setItem('tiffEditorMyName', v); } catch (e) {} }
+  msg('', `Sharing “${t.name}” to Google Drive…`);
+  try { t.byName = TF.name; await gdWrite(t); await gdScan();
+    msg('ok', `Saved “${t.name}” in ${t.cat || 'My templates'} and shared it through Google Drive ${gdLabel()}. Colleagues see it next time they open the Package Defect list.`);
+  } catch (e) { addTpl(t); msg('warn', `Saved “${t.name}” on this PC only: Google Drive could not be reached (${e.message}). Check the internet connection and try again.`); }
+}
+$('gdRefresh').onclick = () => { GD.cache.clear(); gdScan(); };
+$('gdSet').onclick = async () => {
+  const v = (prompt('Paste the team library address (the Apps Script web app URL ending in /exec):', GD.url) || '').trim();
+  if (!v) return; if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) return msg('warn', 'That is not an Apps Script web app address (script.google.com …/exec).');
+  GD.url = v; GD.ok = false; GD.cache.clear(); try { localStorage.setItem('tiffEditorDriveUrl', v); } catch (e) {}
+  await gdScan(); msg(GD.ok ? 'ok' : 'warn', GD.ok ? `Connected to the Google Drive team library ${gdLabel()}: ${GD.list.length} shared template${GD.list.length === 1 ? '' : 's'}.` : 'Could not reach that address. Check it was deployed with access “Anyone”.');
+};
+function gdInit() {
+  if (!STANDALONE) return;
+  let saved = ''; try { saved = localStorage.getItem('tiffEditorDriveUrl') || ''; } catch (e) {}
+  GD.url = saved || window.TEAM_DRIVE_URL || ''; gdUI();
+  if (GD.url) { gdScan(); setInterval(() => gdScan(), 5 * 60 * 1000); addEventListener('online', () => gdScan()); }
+}
 async function tfInit() {
   if (!STANDALONE || !('showDirectoryPicker' in window)) return;
   const h = await tfLoad(); if (!h) return; TF.saved = h;
@@ -3883,7 +3949,7 @@ function savePieceTpl() {
   const cat = chosenGroup(); if (!cat) { $('tplCatNew').focus(); return msg('warn', 'Type a name for the new group.'); }
   const name = $('tplName').value.trim() || obj.inserted || `Template ${tpls.length + 1}`;
   const t = encodeTpl(name, obj.clip, obj.opts, obj.opacity); if (cat !== 'My templates') t.cat = cat;
-  if (((TEAM.ok && TEAM.canWrite) || TF.dir) && $('tplShare').checked) { teamSave(t); $('tplName').value = ''; $('tplCatNew').value = ''; tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat(); return; }
+  if (((TEAM.ok && TEAM.canWrite) || TF.dir || GD.ok) && $('tplShare').checked) { teamSave(t); $('tplName').value = ''; $('tplCatNew').value = ''; tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat(); return; }
   addTpl(t); $('tplName').value = ''; $('tplCatNew').value = '';
   tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat();
   msg('ok', `Saved template “${name}” in ${cat}. Find it under Package Defect → ${cat}.`);
@@ -3929,7 +3995,7 @@ function buildPkgMenu() {   // one entry per defect type, like the Lead defect d
   item('All defect templates', tpls.length, null, 'all', () => openTpls(null));
   item('Load file from this PC', null, null, 'file', () => { if (doc) $('insIn').click(); });
 }
-function togglePkgMenu(open) { const o = open ?? $('pkgMenu').hidden; if (o) { if (!doc) return; buildPkgMenu(); if (TF.dir) tfScan().then(() => { if (!$('pkgMenu').hidden) buildPkgMenu(); }); } $('pkgMenu').hidden = !o; $('insBtn').setAttribute('aria-expanded', o); }
+function togglePkgMenu(open) { const o = open ?? $('pkgMenu').hidden; if (o) { if (!doc) return; buildPkgMenu(); if (TF.dir) tfScan().then(() => { if (!$('pkgMenu').hidden) buildPkgMenu(); }); if (GD.url) gdScan().then(() => { if (!$('pkgMenu').hidden) buildPkgMenu(); }); } $('pkgMenu').hidden = !o; $('insBtn').setAttribute('aria-expanded', o); }
 $('insBtn').addEventListener('click', e => { e.stopPropagation(); togglePkgMenu(); });
 $('pkgMenu').addEventListener('click', e => e.stopPropagation());
 document.addEventListener('click', () => { if (!$('pkgMenu').hidden) togglePkgMenu(false); });
@@ -4213,7 +4279,7 @@ function jpegEncode(rgb, w, h, q) {
   return new Promise((ok, no) => c.toBlob(b => b ? b.arrayBuffer().then(a => ok(new Uint8Array(a))) : no(new Error('JPEG encoding failed')), 'image/jpeg', q));
 }
 const STANDALONE = !(window.claude && claude.use);
-setTimeout(() => { teamInit(); tfInit(); }, 0);   // opened as a local file (e.g. from a thumb drive), not inside Claude
+setTimeout(() => { teamInit(); tfInit(); gdInit(); }, 0);   // opened as a local file (e.g. from a thumb drive), not inside Claude
 let downloads, dlReady = STANDALONE ? Promise.resolve(null) : claude.use('downloads').then(d => (downloads = d)).catch(() => null);
 // save bytes: Claude's download capability inside Claude; offline, a "Save as" window where supported, else a normal download
 async function deliver(name, bytes) {
