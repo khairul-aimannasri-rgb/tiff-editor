@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231001; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
+window.APP_VERSION = 202612231008; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -296,6 +296,8 @@ button,input,select{font:inherit;color:inherit}
 .tcard .meta{padding:8px 10px;font-size:13px}.tcard .meta b{display:block;font-weight:600;overflow-wrap:anywhere}.tcard .meta span{color:var(--mute);font-size:12px}
 .tcard .acts{display:flex;border-top:1px solid var(--line)}.tcard .acts button{flex:1;min-height:36px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:12.5px}
 .tcard .acts button:hover{color:var(--ink);background:var(--panel2)}
+.tcard .pick{position:relative}.tteam{position:absolute;left:4px;top:4px;background:#4fc1c6;color:#0b1433;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px}
+.tcard .acts .tro{flex:1;text-align:center;color:var(--mute);font-size:11px;line-height:28px}
 .tempty{grid-column:1/-1;color:var(--mute);padding:24px;text-align:center;border:1px dashed var(--line);border-radius:12px}
 .mfoot{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:10px}
@@ -392,6 +394,7 @@ button,input,select{font:inherit;color:inherit}
   <label class="fl">Save this piece as a template<input id="tplName" class="tin" placeholder="Name, e.g. Crack long" maxlength="60"></label>
   <label class="fl">Group<select id="tplCat" class="tin"></select></label>
   <label class="fl" id="tplCatNewW" hidden>New group name<input id="tplCatNew" class="tin" placeholder="e.g. Void, Burr, Delamination" maxlength="40"></label>
+  <label class="chk" id="tplShareW" hidden style="margin:-4px 0 8px"><input type="checkbox" id="tplShare" checked> Share with my team (everyone using this TIFF Editor link gets it)</label>
   <button class="btn" id="tplSave" style="width:100%;margin:-4px 0 10px">Save template</button>
   </div>
   <div id="toolOpts" class="piece" hidden>
@@ -3623,6 +3626,7 @@ $('insIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
    Kept in this browser (IndexedDB) and, in the offline file, can be built into the editor itself. */
 const TPL_DB = 'tiffEditorTemplates';
 let tpls = [], tplIdb = null;
+const TEAM = {ok: false, db: null, assets: null, user: null, me: null, editor: false, list: [], cache: new Map(), canWrite: true};
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
 const unb64 = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 function encodeTpl(name, c, opts, opacity) {
@@ -3662,7 +3666,7 @@ async function tplInit() {
     else if (t.sample && have.sample && !have.deleted && have.data !== t.data) { Object.assign(have, {w: t.w, h: t.h, data: t.data, kind: t.kind, ch: t.ch, bits: t.bits, max: t.max, alpha: t.alpha, dtype: t.dtype, mask: t.mask}); idbPut(have); }   // a built-in sample was redrawn: take the new picture
     else if (t.cat && have.cat !== t.cat && !have.userCat) { have.cat = t.cat; idbPut(have); }
   }
-  tpls = [...byId.values()].filter(t => !t.deleted).sort((a, b) => a.name.localeCompare(b.name));
+  tpls = [...byId.values()].filter(t => !t.deleted).concat(TEAM.list).sort((a, b) => a.name.localeCompare(b.name));
 }
 function addTpl(t) { tpls.push(t); tpls.sort((a, b) => a.name.localeCompare(b.name)); idbPut(t); }
 function tplThumb(t) {
@@ -3704,21 +3708,26 @@ function tplCard(t) {
     const ren = document.createElement('button'); ren.textContent = 'Rename'; ren.onclick = () => {
       const inp = document.createElement('input'); inp.className = 'tin'; inp.value = t.name; inp.maxLength = 60; inp.style.margin = '0';
       nb.replaceWith(inp); inp.focus(); inp.select();
-      const done = () => { const v = inp.value.trim(); if (v) { t.name = v; idbPut(t); tpls.sort((a, b) => a.name.localeCompare(b.name)); } renderTpls(); };
+      const done = () => { const v = inp.value.trim(); if (v) { t.name = v; tplStore(t); tpls.sort((a, b) => a.name.localeCompare(b.name)); } renderTpls(); };
       inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(); if (e.key === 'Escape') renderTpls(); }; inp.onblur = done; };
     const del = document.createElement('button'); del.textContent = 'Delete'; del.onclick = () => {
-      if (del.dataset.sure) { tpls = tpls.filter(x => x !== t); idbPut({...t, deleted: true}); renderTpls(); msg('ok', `Deleted template “${t.name}”.`); }
+      if (del.dataset.sure) { tpls = tpls.filter(x => x !== t); if (t.team) teamDelete(t); else idbPut({...t, deleted: true}); renderTpls(); msg('ok', `Deleted template “${t.name}”${t.team ? ' for the whole team' : ''}.`); }
       else { del.dataset.sure = '1'; del.textContent = 'Sure?'; del.style.color = 'var(--warn)'; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = 'Delete'; del.style.color = ''; } }, 3000); } };
     const mv = document.createElement('button'); mv.textContent = 'Group'; mv.title = 'Move to another group'; mv.onclick = () => {
       const sel = document.createElement('select'); sel.className = 'tin'; sel.style.margin = '0'; groupOptions(sel, t.cat || 'My templates');
       const inp = document.createElement('input'); inp.className = 'tin'; inp.placeholder = 'New group name'; inp.maxLength = 40; inp.style.margin = '4px 0 0'; inp.hidden = true;
       const box = document.createElement('div'); box.append(sel, inp); nb.replaceWith(box); sel.focus();
       const done = v => { v = (v || '').trim().replace(/\s+/g, ' '); if (v) { v = tplGroups().find(g => g.toLowerCase() === v.toLowerCase()) || v;
-        if (v === 'My templates') delete t.cat; else t.cat = v; t.userCat = true; idbPut(t); msg('ok', `Moved “${t.name}” to ${v}.`); } renderTpls(); };
+        if (v === 'My templates') delete t.cat; else t.cat = v; t.userCat = true; tplStore(t); msg('ok', `Moved “${t.name}” to ${v}.`); } renderTpls(); };
       sel.onchange = () => { if (sel.value === '__new') { inp.hidden = false; inp.focus(); } else done(sel.value); };
       sel.onkeydown = inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') renderTpls(); if (e.key === 'Enter' && e.target === inp) done(inp.value); };
       inp.onblur = () => { if (inp.value.trim()) done(inp.value); };
     };
+    if (t.team) {   // shared by someone on the team: show who; only they (or an editor of this TIFF Editor) can change it
+      card.classList.add('team'); const tag = document.createElement('span'); tag.className = 'tteam'; tag.textContent = 'Team'; pick.appendChild(tag);
+      if (TEAM.user && t.by) TEAM.user.profiles([t.by]).then(ps => { const who = t.by === TEAM.me ? 'you' : (ps[t.by] && ps[t.by].name) || 'a colleague'; sp.textContent += ' · shared by ' + who; });
+      if (!(t.by === TEAM.me || TEAM.editor)) { acts.append(Object.assign(document.createElement('span'), {className: 'tro', textContent: 'Shared'})); card.append(pick, meta, acts); return card; }
+    }
     acts.append(ren, mv, del); card.append(pick, meta, acts); return card;
   }
 }
@@ -3740,6 +3749,61 @@ function groupOptions(sel, current) {
 }
 let tplCatLast = 'My templates'; try { tplCatLast = localStorage.getItem('tiffEditorTplCat') || 'My templates'; } catch (e) {}
 function fillTplCat() { groupOptions($('tplCat'), tplCatLast); $('tplCatNewW').hidden = true; }
+function tplStore(t) { if (t.team) teamUpdate(t); else idbPut(t); }
+$('tplShare').addEventListener('change', () => { try { localStorage.setItem('tiffEditorTplShare', $('tplShare').checked ? '1' : '0'); } catch (e) {} });
+try { if (localStorage.getItem('tiffEditorTplShare') === '0') $('tplShare').checked = false; } catch (e) {}
+/* ---------- team library: templates shared through this TIFF Editor link (claude.ai only) ----------
+   a row per template in db "templates" {name, cat, asset, by, created}; the pixels and settings live in an uploaded JSON asset */
+function teamPack(t) {   // compact JSON of a template (pixels deflated)
+  const raw = unb64(t.data); let data = t.data, z = false; try { data = b64(pako.deflate(raw)); z = true; } catch (e) {}
+  return JSON.stringify({v: 1, name: t.name, cat: t.cat || '', w: t.w, h: t.h, kind: t.kind, ch: t.ch, bits: t.bits, max: t.max, alpha: t.alpha, dtype: t.dtype, z, data, mask: t.mask, opts: t.opts, opacity: t.opacity});
+}
+function teamUnpack(j) { const t = JSON.parse(j); if (t.z) t.data = b64(pako.inflate(unb64(t.data))); delete t.z; delete t.v; return t; }
+function teamMerge() {
+  tpls = tpls.filter(t => !t.team).concat(TEAM.list).sort((a, b) => a.name.localeCompare(b.name));
+  if (!$('tplModal').hidden) renderTpls(); if (!$('pieceW').hidden) fillTplCat();
+}
+async function teamSave(t) {
+  msg('', `Sharing “${t.name}” with your team…`);
+  try {
+    const up = await TEAM.assets.upload(new Blob([teamPack(t)], {type: 'application/json'}));
+    await TEAM.db.collection('templates').doc(t.id).set({name: t.name, cat: t.cat || '', asset: up.id, by: TEAM.me || '', created: new Date().toISOString()});
+    msg('ok', `Saved “${t.name}” in ${t.cat || 'My templates'} and shared it with your team. Everyone who opens this TIFF Editor link can now insert it.`);
+  } catch (e) {
+    addTpl(t); TEAM.canWrite = false; $('tplShareW').hidden = true;
+    msg('warn', `Saved “${t.name}” on this PC only: it could not be shared (${(e && e.message) || 'not allowed'}). To share templates you need permission to contribute to this TIFF Editor; ask its owner.`);
+  }
+}
+async function teamUpdate(t) { try { await TEAM.db.collection('templates').doc(t.docId).update({name: t.name, cat: t.cat || ''}); } catch (e) { msg('warn', 'Could not change the shared template: ' + ((e && e.message) || 'not allowed')); } }
+async function teamDelete(t) {
+  try { await TEAM.db.collection('templates').doc(t.docId).delete(); } catch (e) { msg('warn', 'Could not delete the shared template: ' + ((e && e.message) || 'not allowed')); return; }
+  if (t.asset) { try { await TEAM.assets.delete(t.asset); } catch (e) {} }
+}
+async function teamInit() {
+  if (STANDALONE) return;
+  let db = null; try { db = await claude.use('db'); } catch (e) {}
+  if (!db) return;
+  TEAM.db = db; try { TEAM.assets = await claude.use('assets'); } catch (e) {}
+  try { TEAM.user = await claude.use('user'); if (TEAM.user) { TEAM.me = await TEAM.user.id(); TEAM.editor = await TEAM.user.canEdit(); const w = await TEAM.user.can('data.write'); if (w === false) TEAM.canWrite = false; } } catch (e) {}
+  if (!TEAM.assets) TEAM.canWrite = false;
+  TEAM.ok = true; $('tplShareW').hidden = !TEAM.canWrite;
+  db.collection('templates').onSnapshot(async snap => {
+    const seen = new Set(), jobs = [];
+    for (const d of snap.docs) {
+      const r = d.data(); if (!r || !r.asset) continue; seen.add(d.id);
+      let t = TEAM.cache.get(d.id);
+      if (t && t.asset === r.asset) { t.name = r.name || t.name; if (r.cat) t.cat = r.cat; else delete t.cat; continue; }
+      jobs.push((async () => {
+        try { const j = await (await fetch('/_blob/' + r.asset)).text(); const u = teamUnpack(j);
+          t = {...u, id: 'team:' + d.id, docId: d.id, team: true, asset: r.asset, by: r.by || '', created: r.created || '', name: r.name || u.name};
+          if (r.cat) t.cat = r.cat; else delete t.cat; TEAM.cache.set(d.id, t); } catch (e) {}
+      })());
+    }
+    await Promise.all(jobs);
+    for (const k of [...TEAM.cache.keys()]) if (!seen.has(k)) TEAM.cache.delete(k);
+    TEAM.list = [...TEAM.cache.values()]; teamMerge();
+  }, () => {});
+}
 $('tplCat').addEventListener('change', () => { $('tplCatNewW').hidden = $('tplCat').value !== '__new'; if ($('tplCat').value === '__new') $('tplCatNew').focus(); });
 $('tplCatNew').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); savePieceTpl(); } });
 function chosenGroup() {
@@ -3752,6 +3816,7 @@ function savePieceTpl() {
   const cat = chosenGroup(); if (!cat) { $('tplCatNew').focus(); return msg('warn', 'Type a name for the new group.'); }
   const name = $('tplName').value.trim() || obj.inserted || `Template ${tpls.length + 1}`;
   const t = encodeTpl(name, obj.clip, obj.opts, obj.opacity); if (cat !== 'My templates') t.cat = cat;
+  if (TEAM.ok && TEAM.canWrite && $('tplShare').checked) { teamSave(t); $('tplName').value = ''; $('tplCatNew').value = ''; tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat(); return; }
   addTpl(t); $('tplName').value = ''; $('tplCatNew').value = '';
   tplCatLast = cat; try { localStorage.setItem('tiffEditorTplCat', cat); } catch (e) {} fillTplCat();
   msg('ok', `Saved template “${name}” in ${cat}. Find it under Package Defect → ${cat}.`);
@@ -3763,7 +3828,7 @@ function saveSelTpl() {
   addTpl(encodeTpl(name, c, null, 1));
   msg('ok', `Saved the selection as template “${name}”. Rename it or change its group under Package Defect.`);
 }
-const tplJson = () => JSON.stringify(tpls.map(({deleted, ...t}) => t)).replace(/</g, '\\u003c');
+const tplJson = () => JSON.stringify(tpls.filter(t => !t.team).map(({deleted, ...t}) => t)).replace(/</g, '\\u003c');
 async function exportTpls() {
   if (!tpls.length) return msg('warn', 'There are no templates to export yet.');
   try { const n = await deliver(`tiff_editor_templates_${tpls.length}.json`, new TextEncoder().encode(tplJson())); msg('ok', `Exported ${tpls.length} template${tpls.length > 1 ? 's' : ''} to ${n}.`); }
@@ -4080,7 +4145,8 @@ function jpegEncode(rgb, w, h, q) {
   c.getContext('2d').putImageData(id, 0, 0);
   return new Promise((ok, no) => c.toBlob(b => b ? b.arrayBuffer().then(a => ok(new Uint8Array(a))) : no(new Error('JPEG encoding failed')), 'image/jpeg', q));
 }
-const STANDALONE = !(window.claude && claude.use);   // opened as a local file (e.g. from a thumb drive), not inside Claude
+const STANDALONE = !(window.claude && claude.use);
+setTimeout(() => teamInit(), 0);   // opened as a local file (e.g. from a thumb drive), not inside Claude
 let downloads, dlReady = STANDALONE ? Promise.resolve(null) : claude.use('downloads').then(d => (downloads = d)).catch(() => null);
 // save bytes: Claude's download capability inside Claude; offline, a "Save as" window where supported, else a normal download
 async function deliver(name, bytes) {
