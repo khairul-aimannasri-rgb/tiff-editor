@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231531; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612231533; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -232,7 +232,7 @@ button,input,select{font:inherit;color:inherit}
     <div class="vgrid" id="vgrid"></div>
     <div class="scroller" id="scroller"><div class="frame" id="frame"><canvas id="view" width="10" height="10"></canvas><canvas id="ov" width="10" height="10"></canvas><div id="cropBox"></div><input id="tedit" class="tedit" autocomplete="off" spellcheck="false" aria-label="Type your text"></div></div>
     <div class="empty0" id="empty0"><svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/></svg>
-      <b>Open a .tif image to start</b><span>Click <u>Open .tif</u> at the top, or drop a .tif file here.</span><button class="btn pri" id="emptyOpen">Open .tif</button></div>
+      <b>Open a .tif image to start</b><button class="btn pri" id="emptyOpen">Open .tif</button></div>
     <div class="drop">Drop a .tif to open it, or a picture to insert it</div>
     <div class="selbar" id="selBar" hidden role="toolbar" aria-label="Selection">
       <button class="mode" data-sm="rect" title="Rectangle selection" aria-label="Rectangle selection"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" stroke-dasharray="3 2"/></svg></button>
