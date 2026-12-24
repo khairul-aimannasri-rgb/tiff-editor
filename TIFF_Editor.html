@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241241; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241248; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -388,6 +388,14 @@ button,input,select{font:inherit;color:inherit}
   <div class="prog" id="prog" hidden><div class="bar"><i id="progBar"></i></div><span id="progT"></span></div>
   <label class="chk" id="allWrap" hidden><input type="checkbox" id="allPages"> Apply edits to all pages</label>
   <div style="height:18px"></div>
+  <div id="eraserW" hidden class="piece">
+  <h2 style="margin-top:0">Eraser</h2>
+  <p class="note" style="margin:0 0 10px">Drag over a defect you added to remove it. Only your edits are erased; the original image always stays.</p>
+  <div class="sl"><label for="eSize">Eraser size</label><output id="eSizeO">30 px</output><input type="range" id="eSize" min="2" max="300" value="30"></div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 10px"><button class="btn" data-esz="10" title="10 px" style="padding:0;justify-content:center">S</button><button class="btn" data-esz="30" title="30 px" style="padding:0;justify-content:center">M</button><button class="btn" data-esz="80" title="80 px" style="padding:0;justify-content:center">L</button><button class="btn" data-esz="160" title="160 px" style="padding:0;justify-content:center">XL</button></div>
+  <div class="sl"><label for="eStr">Strength</label><output id="eStrO">100%</output><input type="range" id="eStr" min="5" max="100" value="100"></div>
+  <p class="note" style="margin:6px 0 0">Tip: press <b>[</b> for smaller and <b>]</b> for bigger.</p>
+  </div>
   <div id="leadW" hidden class="piece">
   <h2 style="margin-top:0">Lead defect</h2>
   <div class="row" style="margin-bottom:10px"><button class="btn pri" id="lApply" disabled>Apply (Enter)</button><button class="btn" id="lReset">Reset</button></div>
@@ -3459,7 +3467,14 @@ $('shapeMenu').addEventListener('click', e => { e.stopPropagation(); const b = e
   lastShape = b.dataset.shape; try { localStorage.setItem('tiffEditorShape', lastShape); } catch (x) {} toggleShapes(false); setTool(lastShape); });
 document.addEventListener('click', () => { if (!$('shapeMenu').hidden) toggleShapes(false); });
 setShapeIcon(lastShape);
-function pszLabel() { $('pszLbl').textContent = `${$('psize').value} px · ${$('pop').value}%`; }
+function pszLabel() { $('pszLbl').textContent = `${$('psize').value} px · ${$('pop').value}%`; try { eraserUI(); } catch (e) {} }
+function eraserUI() {   // the Eraser box mirrors the toolbar size / strength
+  const on = tool === 'eraser' && !!doc; $('eraserW').hidden = !on; if (!on) return;
+  const v = +$('psize').value; if (+$('eSize').max < v) $('eSize').max = v; $('eSize').value = v; $('eSizeO').textContent = v + ' px';
+  $('eStr').value = $('pop').value; $('eStrO').textContent = $('pop').value + '%';
+  document.querySelectorAll('[data-esz]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.esz === v));
+}
+function setEraserSize(v) { v = Math.max(1, Math.round(v)); if (+$('psize').max < v) $('psize').max = v; $('psize').value = v; $('psizeO').textContent = v + ' px'; toolSize.eraser = v; try { localStorage.setItem('tiffEditorToolSize', JSON.stringify(toolSize)); } catch (e) {} pszLabel(); if (typeof drawOv === 'function') drawOv(); }
 function togglePsz(open) { const o = open ?? $('pszPop').hidden; $('pszPop').hidden = !o; $('pszBtn').setAttribute('aria-expanded', o); if (o) togglePalette(false); }
 $('pszBtn').addEventListener('click', e => { e.stopPropagation(); togglePsz(); });
 $('pszPop').addEventListener('click', e => e.stopPropagation());
@@ -3484,14 +3499,17 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && (!$('ppop'
 $('sw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { $('col').value = b.dataset.c; markSwatch(); syncObj(); togglePalette(false); if (!tool || tool === 'eraser' || tool === 'pick' || tool === 'crop') setTool('brush'); } });
 $('col').addEventListener('input', () => { markSwatch(); syncObj(); });
 const rgbOf = () => { const v = $('col').value; return [1, 3, 5].map(i => parseInt(v.substr(i, 2), 16)); };
-$('psize').addEventListener('input', () => { $('psizeO').textContent = $('psize').value + ' px'; syncObj(); drawOv(); });
-$('pop').addEventListener('input', () => { $('popO').textContent = $('pop').value + '%'; syncObj(); });
+$('psize').addEventListener('input', () => { $('psizeO').textContent = $('psize').value + ' px'; if (tool === 'eraser' || tool === 'brush') toolSize[tool] = +$('psize').value; syncObj(); pszLabel(); drawOv(); });
+$('pop').addEventListener('input', () => { $('popO').textContent = $('pop').value + '%'; syncObj(); pszLabel(); });
 $('filled').addEventListener('change', syncObj);
 $('tol').addEventListener('input', () => { $('tolO').textContent = $('tol').value; });
 ['ptext', 'pfont', 'pbold'].forEach(id => $(id).addEventListener('input', () => { syncObj(); drawOv(); if (obj && obj.tool === 'text') { tedit.value = obj.text; placeTextEdit(); } }));
 $('ptext').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && obj) { e.preventDefault(); commitObj(); } });
 document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(tool === b.dataset.tool ? null : b.dataset.tool)));
 
+$('eSize').addEventListener('input', () => setEraserSize(+$('eSize').value));
+document.querySelectorAll('[data-esz]').forEach(b => b.addEventListener('click', () => setEraserSize(+b.dataset.esz)));
+$('eStr').addEventListener('input', () => { $('pop').value = $('eStr').value; $('popO') && ($('popO').textContent = $('eStr').value + '%'); pszLabel(); });
 let toolSize = {brush: 12, eraser: 30}; try { Object.assign(toolSize, JSON.parse(localStorage.getItem('tiffEditorToolSize') || '{}')); } catch (e) {}
 function setTool(t) {
   if (!doc) return;
@@ -3509,6 +3527,7 @@ function setTool(t) {
   if (t !== 'select') { sel = null; selDraft = null; } selUI();
   if (t !== 'lead') { lead = null; leadDraft = null; } leadUI();
   if (t !== 'mark') { mark = null; markDraft = null; } markUI();
+  eraserUI();
   $('psizeL').textContent = t === 'text' ? 'Text' : SHAPES.includes(t) ? 'Width' : t === 'eraser' ? 'Eraser size' : 'Size';
   $('toolOpts').hidden = !(isClosedT(t) || t === 'fill' || t === 'text');
   $('toolOptsT').textContent = SHAPE_NAMES[t] || {fill: 'Fill bucket', text: 'Text'}[t] || 'Tool options';
