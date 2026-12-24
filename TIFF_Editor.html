@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241228; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241234; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -4313,7 +4313,7 @@ function openTpls(cat = null, fam = tplFamily) { if (!doc) return; commitObj(); 
 function closeTpls() { $('tplModal').hidden = true; }
 function insertTpl(t) {
   closeTpls(); pasteClip(decodeTpl(t));
-  if (obj && obj.tool === 'image') { obj.family = famOf(t); obj.inserted = t.name; obj.opts = {...pieceDefaults(), adapt: true, ...t.opts}; if (t.opts && t.opts.adapt === undefined) obj.opts.adapt = true; obj.opacity = t.opacity ?? 1; rebuildPiece(); objUI(); }
+  if (obj && obj.tool === 'image') { obj.family = famOf(t); obj.inserted = t.name; obj.opts = {...pieceDefaults(), ...t.opts, adapt: false}; /* 'Match the surface' starts unticked */ obj.opacity = t.opacity ?? 1; rebuildPiece(); objUI(); }
   msg('ok', `Inserted template “${t.name}” with its saved settings. Drag it into place, resize it, then press Enter.`);
 }
 function tplGroups(fam = tplFamily) {   // the groups of one library (package or pad), built-in ones first, then the user's own
