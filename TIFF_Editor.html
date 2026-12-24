@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612231558; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612240905; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -58,7 +58,7 @@ button,input,select{font:inherit;color:inherit}
 .top .x{margin-left:-5px}
 </style>
 <header class="top">
-  <h1>TIFF Editor<small id="fname"></small></h1>
+  <h1 aria-label="TIFF Editor">TIFF Edit<svg class="logoo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="4.5" width="11" height="15" rx="1.8"/><path d="M3 8.5h3.5M3 12h3.5M3 15.5h3.5M17.5 8.5H21M17.5 12H21M17.5 15.5H21"/></svg>r<small id="fname"></small></h1>
   <input type="file" id="file" accept=".tif,.tiff,image/tiff" hidden>
   <span id="updWrap" hidden><span id="updTxt"></span><button class="btn" id="updBtn" hidden>Restart now</button></span>
   <button class="btn" id="openBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>Open<span class="x"> .tif</span></button>
@@ -161,6 +161,7 @@ button,input,select{font:inherit;color:inherit}
 .vbody .vthumb{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 16px)}
 .vbody .scroller{padding:8px}
 .empty0{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mute);text-align:center;padding:20px}.empty0 b{color:var(--ink);font-size:18px}.empty0[hidden]{display:none}
+.logoo{display:inline-block;width:.86em;height:.86em;margin:0 .01em 0 .02em;vertical-align:-.1em}
 .pages{display:none;gap:8px;padding:8px max(1.5vw,10px);overflow-x:auto;border-top:1px solid var(--line)}
 .pages.on{display:flex}
 .pg{flex:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
