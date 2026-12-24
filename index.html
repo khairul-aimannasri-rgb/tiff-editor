@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241248; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241256; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -389,9 +389,9 @@ button,input,select{font:inherit;color:inherit}
   <label class="chk" id="allWrap" hidden><input type="checkbox" id="allPages"> Apply edits to all pages</label>
   <div style="height:18px"></div>
   <div id="eraserW" hidden class="piece">
-  <h2 style="margin-top:0">Eraser</h2>
-  <p class="note" style="margin:0 0 10px">Drag over a defect you added to remove it. Only your edits are erased; the original image always stays.</p>
-  <div class="sl"><label for="eSize">Eraser size</label><output id="eSizeO">30 px</output><input type="range" id="eSize" min="2" max="300" value="30"></div>
+  <h2 style="margin-top:0" id="eTitle">Eraser</h2>
+  <p class="note" style="margin:0 0 10px" id="eNote">Drag over a defect you added to remove it. Only your edits are erased; the original image always stays.</p>
+  <div class="sl"><label for="eSize" id="eSizeL">Eraser size</label><output id="eSizeO">30 px</output><input type="range" id="eSize" min="2" max="300" value="30"></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 10px"><button class="btn" data-esz="10" title="10 px" style="padding:0;justify-content:center">S</button><button class="btn" data-esz="30" title="30 px" style="padding:0;justify-content:center">M</button><button class="btn" data-esz="80" title="80 px" style="padding:0;justify-content:center">L</button><button class="btn" data-esz="160" title="160 px" style="padding:0;justify-content:center">XL</button></div>
   <div class="sl"><label for="eStr">Strength</label><output id="eStrO">100%</output><input type="range" id="eStr" min="5" max="100" value="100"></div>
   <p class="note" style="margin:6px 0 0">Tip: press <b>[</b> for smaller and <b>]</b> for bigger.</p>
@@ -3360,7 +3360,7 @@ function stepLabel(st) {
   if (st.op === 'paste') return `${st.inserted ? 'Insert' : 'Paste'} ${st.clip.mask ? 'shaped ' : ''}${st.clip.w} × ${st.clip.h} px ${st.inserted ? '“' + st.inserted + '”' : 'piece'}${st.blend && st.blend !== 'normal' ? ' (' + st.blend + ')' : ''} at ${pc(st.fx)}, ${pc(st.fy)}${Math.abs(st.fw - st.clip.w / (doc.pages[page] || {w: 1}).w) > 1e-6 ? ' (resized)' : ''}`;
   if (st.op === 'clear') return `Delete ${st.shape && st.shape !== 'rect' ? st.shape === 'ellipse' ? 'ellipse ' : 'shaped ' : ''}area ${pc(st.fw)} × ${pc(st.fh)} at ${pc(st.fx)}, ${pc(st.fy)}`;
   const T = {brush: 'Pen stroke', eraser: 'Eraser stroke', ...SHAPE_NAMES, text: 'Text'};
-  return st.s.tool === 'text' ? `Text “${st.s.text}” ${hex(st.rgb)}` : `${T[st.s.tool]}${st.s.filled && isClosedT(st.s.tool) ? ' (filled)' : ''}${st.erase ? '' : ' ' + hex(st.rgb)}`;
+  return st.s.tool === 'text' ? `Text “${st.s.text}” ${hex(st.rgb)}` : `${T[st.s.tool]}${st.s.filled && isClosedT(st.s.tool) ? ' (filled)' : ''}${st.erase ? '' : ' ' + hex(st.rgb)}${st.opacity < 1 ? ', strength ' + Math.round(st.opacity * 100) + '%' : ''}`;
 }
 // apply a list of steps to the given page indexes as one undoable change
 function runSteps(steps, targets) {
@@ -3469,12 +3469,14 @@ document.addEventListener('click', () => { if (!$('shapeMenu').hidden) toggleSha
 setShapeIcon(lastShape);
 function pszLabel() { $('pszLbl').textContent = `${$('psize').value} px · ${$('pop').value}%`; try { eraserUI(); } catch (e) {} }
 function eraserUI() {   // the Eraser box mirrors the toolbar size / strength
-  const on = tool === 'eraser' && !!doc; $('eraserW').hidden = !on; if (!on) return;
+  const on = (tool === 'eraser' || tool === 'brush') && !!doc; $('eraserW').hidden = !on; if (!on) return;
+  const pen = tool === 'brush'; $('eTitle').textContent = pen ? 'Pen' : 'Eraser'; $('eSizeL').textContent = pen ? 'Pen size' : 'Eraser size';
+  $('eNote').textContent = pen ? 'Drag on the image to draw. Pick the colour with the swatch in the toolbar.' : 'Drag over a defect you added to remove it. Only your edits are erased; the original image always stays.';
   const v = +$('psize').value; if (+$('eSize').max < v) $('eSize').max = v; $('eSize').value = v; $('eSizeO').textContent = v + ' px';
   $('eStr').value = $('pop').value; $('eStrO').textContent = $('pop').value + '%';
   document.querySelectorAll('[data-esz]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.esz === v));
 }
-function setEraserSize(v) { v = Math.max(1, Math.round(v)); if (+$('psize').max < v) $('psize').max = v; $('psize').value = v; $('psizeO').textContent = v + ' px'; toolSize.eraser = v; try { localStorage.setItem('tiffEditorToolSize', JSON.stringify(toolSize)); } catch (e) {} pszLabel(); if (typeof drawOv === 'function') drawOv(); }
+function setEraserSize(v) { v = Math.max(1, Math.round(v)); if (+$('psize').max < v) $('psize').max = v; $('psize').value = v; $('psizeO').textContent = v + ' px'; if (tool === 'brush' || tool === 'eraser') toolSize[tool] = v; try { localStorage.setItem('tiffEditorToolSize', JSON.stringify(toolSize)); } catch (e) {} pszLabel(); if (typeof drawOv === 'function') drawOv(); }
 function togglePsz(open) { const o = open ?? $('pszPop').hidden; $('pszPop').hidden = !o; $('pszBtn').setAttribute('aria-expanded', o); if (o) togglePalette(false); }
 $('pszBtn').addEventListener('click', e => { e.stopPropagation(); togglePsz(); });
 $('pszPop').addEventListener('click', e => e.stopPropagation());
