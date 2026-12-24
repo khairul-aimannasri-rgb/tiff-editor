@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241011; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241014; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -401,7 +401,7 @@ button,input,select{font:inherit;color:inherit}
     <div class="sl"><label for="lTiePos">Distance from the body</label><output id="lTiePosO">30%</output><input type="range" id="lTiePos" min="3" max="90" value="30"></div>
     <div class="sl"><label for="lTieThick">Bar thickness</label><output id="lTieThickO">auto</output><input type="range" id="lTieThick" min="0" max="40" value="0"></div>
   </div>
-  <div id="lXShuffle" hidden><button class="btn" id="lShuffle" style="width:100%;margin:0 0 10px">Shuffle positions</button></div>
+  <div id="lXShuffle" hidden><div class="sl"><label for="lXBright">Brightness</label><output id="lXBrightO">0</output><input type="range" id="lXBright" min="-100" max="100" value="0"></div><button class="btn" id="lShuffle" style="width:100%;margin:0 0 10px">Shuffle positions</button></div>
   <div id="lBendW">
   <div class="sl"><label for="lPitch">Pitch: bend sideways (tip moves)</label><output id="lPitchO">0 px</output><input type="range" id="lPitch" min="-150" max="150" value="0"></div>
   <label class="chk" style="min-height:32px;margin-top:-6px"><input type="checkbox" id="lRigid"> Move the whole lead instead of bending</label>
@@ -2497,7 +2497,9 @@ function leadExtra(pg, bx, by, bw, bh, P) {
   let ns = 0, nd = 0; for (const q of leads) for (let y = q.y + 1; y < q.y + q.h - 1; y += 2) for (let x = q.x + 1; x < q.x + q.w - 1; x += 2) {
     const v = leadLum(pg, x, y) * max, m = (leadLum(pg, x - 1, y) + leadLum(pg, x + 1, y) + leadLum(pg, x, y - 1) + leadLum(pg, x, y + 1)) / 4 * max; ns += (v - m) ** 2; nd++; }
   const sigma = Math.min(max * .08, nd ? Math.sqrt(ns / nd) * .8 : 0), rg = seeded((P.seed || 1) * 7919 + D.bx);
-  for (let i = 0; i < w * h; i++) { const a = W[i]; if (a <= .01) continue; const o = i * ch, t = Math.max(0, Math.min(max, TV[i] + gaussOf(rg) * sigma));
+  const bk = Math.max(-1, Math.min(1, (P.bright || 0) / 100));   // brightness: +100 = fully white, -100 = fully black
+  for (let i = 0; i < w * h; i++) { const a = W[i]; if (a <= .01) continue; const o = i * ch; let t = Math.max(0, Math.min(max, TV[i] + gaussOf(rg) * sigma * (1 - Math.abs(bk))));
+    t = bk > 0 ? t + (max - t) * bk : t * (1 + bk);
     for (let c = 0; c < cc; c++) { let v = out[o + c] + (t - out[o + c]) * a; v = Math.max(0, Math.min(max, Math.round(v))); out[o + c] = kind === 'bilevel' ? (v >= max / 2 ? max : 0) : v; } }
   return {...pg, data: out};
 }
@@ -3268,7 +3270,7 @@ function stepLabel(st) {
   if (st.op === 'mark') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), at = ` at ${pc(st.fx)}, ${pc(st.fy)}`;
     return {broken: `Broken Mark: ${q.amount} gaps of ${Math.round(q.size)} px`, extra: `Extra Mark: ${q.amount} × ${Math.round(q.size)} px`, shift: `Shift Mark ${sg(q.dx)}, ${sg(q.dy)} px${q.angle ? ', ' + sg(q.angle) + '°' : ''}`,
       scratch: `Scratch Mark: ${q.tone === 'dark' ? 'dark' : 'white'} ${SCR_NAMES[q.style] || q.style}, ${Math.round(q.sWidth)} px at ${sg(q.sAngle)}°`, contrast: `Contrast Mark ${sg(q.contrast)}%`, missing: `Missing Mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
-  if (st.op === 'leadx') { const q = st.P; return q.kind === 'burr' ? `Lead burr: ${q.amount} per lead, ${Math.round(q.size)} px${q.only ? ' (one lead)' : ''} at ${pc(st.fx)}, ${pc(st.fy)}` : `Uncut tiebar (${{full: 'not cut', some: 'some gaps', stub: 'leftover stubs'}[q.style]}) at ${q.pos}% from the body, at ${pc(st.fx)}, ${pc(st.fy)}`; }
+  if (st.op === 'leadx') { const q = st.P; const br = q.bright ? `, brightness ${q.bright > 0 ? '+' : ''}${q.bright}` : ''; return (q.kind === 'burr' ? `Lead burr: ${q.amount} per lead, ${Math.round(q.size)} px${q.only ? ' (one lead)' : ''} at ${pc(st.fx)}, ${pc(st.fy)}` : `Uncut tiebar (${{full: 'not cut', some: 'some gaps', stub: 'leftover stubs'}[q.style]}) at ${q.pos}% from the body, at ${pc(st.fx)}, ${pc(st.fy)}`) + br; }
   if (st.op === 'lead' || st.op === 'leads') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), parts = [];
     if (q.pitch) parts.push(q.rigid ? `pitch shift ${sg(q.pitch)} px` : `pitch bend ${sg(q.pitch)} px`); if (q.length) parts.push(`length ${sg(q.length)} px`); if (q.skew) parts.push(`skew ${sg(q.skew)}° at ${Math.round((q.bendAt ?? .25) * 100)}%`); if (q.width) parts.push(`width ${sg(q.width)} px`);
     return st.op === 'leads' ? `Lead defect on ${st.boxes.length} leads at ${pc(st.boxes[0].fx)}, ${pc(st.boxes[0].fy)}: ${parts.join(', ') || 'no change'}` : `Lead defect at ${pc(st.fx)}, ${pc(st.fy)}: ${parts.join(', ') || 'no change'}`; }
@@ -4648,7 +4650,7 @@ function leadUI() {
   const on = !!doc && tool === 'lead'; $('leadW').hidden = !on; if (!on) return;
   document.querySelectorAll('[data-lkp]').forEach(b => b.setAttribute('aria-checked', b.dataset.lkp === leadKind));
   $('lBendW').hidden = leadKind !== 'bend'; $('lBurrW').hidden = leadKind !== 'burr'; $('lTieW').hidden = leadKind !== 'tiebar'; $('lXShuffle').hidden = leadKind === 'bend' || (leadKind === 'tiebar' && $('lTieStyle').value === 'full');
-  $('lBurrNO').textContent = $('lBurrN').value; $('lBurrSO').textContent = $('lBurrS').value + ' px'; $('lTiePosO').textContent = $('lTiePos').value + '%'; $('lTieThickO').textContent = +$('lTieThick').value ? $('lTieThick').value + ' px' : 'auto';
+  $('lXBrightO').textContent = (+$('lXBright').value > 0 ? '+' : '') + $('lXBright').value; $('lBurrNO').textContent = $('lBurrN').value; $('lBurrSO').textContent = $('lBurrS').value + ' px'; $('lTiePosO').textContent = $('lTiePos').value + '%'; $('lTieThickO').textContent = +$('lTieThick').value ? $('lTieThick').value + ' px' : 'auto';
   if (leadKind !== 'bend') {
     document.querySelectorAll('[data-lm]').forEach(b => b.setAttribute('aria-checked', b.dataset.lm === leadMode));
     const name = leadKind === 'burr' ? 'Lead Burr' : 'Uncut Tiebar', ls = lead && lead.parts ? lead.parts.leads : [], n = ls.length;
@@ -4681,7 +4683,7 @@ function leadUI() {
 }
 function leadXParams() {
   return {root: $('lRoot').value, polarity: $('lPol').value, thr: lead && lead.manualThr ? +$('lThr').value / 100 : null, kind: leadKind, only: leadMode === 'one', seed: lead ? lead.seed || 1 : 1,
-    amount: +$('lBurrN').value, size: +$('lBurrS').value, where: $('lBurrWhere').value, style: $('lTieStyle').value, pos: +$('lTiePos').value, thick: +$('lTieThick').value};
+    amount: +$('lBurrN').value, size: +$('lBurrS').value, where: $('lBurrWhere').value, style: $('lTieStyle').value, pos: +$('lTiePos').value, thick: +$('lTieThick').value, bright: +$('lXBright').value};
 }
 function updateLead() {   // re-detect the lead and rebuild the preview (on a small crop, so it is quick)
   cancelAnimationFrame(leadRaf);
@@ -4788,13 +4790,13 @@ function applyLead() {
   msg('ok', 'Lead defect applied. Draw a box around another lead to continue, or Undo to take it back.');
 }
 document.querySelectorAll('[data-lkp]').forEach(b => b.addEventListener('click', () => setLeadKind(b.dataset.lkp)));
-['lBurrN', 'lBurrS', 'lTiePos', 'lTieThick'].forEach(id => $(id).addEventListener('input', () => { leadUI(); if (lead) updateLead(); }));
+['lBurrN', 'lBurrS', 'lTiePos', 'lTieThick', 'lXBright'].forEach(id => $(id).addEventListener('input', () => { leadUI(); if (lead) updateLead(); }));
 ['lBurrWhere', 'lTieStyle'].forEach(id => $(id).addEventListener('change', () => { leadUI(); if (lead) updateLead(); }));
 $('lShuffle').onclick = () => { if (!lead) return; lead.seed = (lead.seed || 1) + 1; updateLead(); };
 function clearLeadSettings() {   // every lead setting back to its default
   ['lPitch', 'lLength', 'lSkew', 'lWidth'].forEach(id => $(id).value = 0);
   $('lBendAt').value = 25; $('lRigid').checked = false; $('lRoot').value = 'auto'; $('lPol').value = 'auto'; $('lThr').value = 50;
-  $('lBurrN').value = 2; $('lBurrS').value = 6; $('lBurrWhere').value = 'both'; $('lTieStyle').value = 'full'; $('lTiePos').value = 30; $('lTieThick').value = 0;
+  $('lBurrN').value = 2; $('lBurrS').value = 6; $('lBurrWhere').value = 'both'; $('lTieStyle').value = 'full'; $('lTiePos').value = 30; $('lTieThick').value = 0; $('lXBright').value = 0;
 }
 function resetLead() { clearLeadSettings(); if (lead) { lead.manualThr = false; lead.det = null; lead.info = null; lead.sub = null; updateLead(); } leadUI(); }
 document.querySelectorAll('[data-lp]').forEach(btn => btn.addEventListener('click', () => {
