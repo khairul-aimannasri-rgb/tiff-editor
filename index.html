@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241100; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241144; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -443,6 +443,8 @@ button,input,select{font:inherit;color:inherit}
     <div class="sl"><label for="mSWidth">Width</label><output id="mSWidthO">3 px</output><input type="range" id="mSWidth" min="1" max="40" value="3"></div>
     <div class="sl" id="mSCountW"><label for="mSCount">Number of scratches</label><output id="mSCountO">3</output><input type="range" id="mSCount" min="2" max="8" value="3"></div>
     <div class="sl"><label for="mSStrength">Strength</label><output id="mSStrengthO">100%</output><input type="range" id="mSStrength" min="10" max="100" value="100"></div>
+    <div class="sl"><label for="mSBright">Brightness</label><output id="mSBrightO">0</output><input type="range" id="mSBright" min="-100" max="100" value="0"></div>
+    <div class="sl"><label for="mSSharp" title="Left: softer, blurred edges. Right: crisper, sharper edges.">Sharpness</label><output id="mSSharpO">0</output><input type="range" id="mSSharp" min="-100" max="100" value="0"></div>
   </div>
   <div data-mfor="broken extra scratch"><button class="btn" id="mShuffle" style="width:100%;margin:-2px 0 10px">Shuffle positions</button></div>
   <div data-mfor="missing"><div class="sl"><label for="mStrength">How much is removed</label><output id="mStrengthO">100%</output><input type="range" id="mStrength" min="10" max="100" value="100"></div></div>
@@ -456,6 +458,7 @@ button,input,select{font:inherit;color:inherit}
     <option value="normal">Normal</option><option value="darken">Darken (dark defects, cracks)</option><option value="multiply">Multiply (dark, keeps texture)</option>
     <option value="lighten">Lighten (bright defects)</option><option value="screen">Screen (bright, keeps texture)</option><option value="overlay">Overlay</option><option value="difference">Difference</option></select></label>
   <div class="sl"><label for="pBright">Brightness</label><output id="pBrightO">0</output><input type="range" id="pBright" min="-100" max="100" value="0"></div>
+  <div class="sl"><label for="pSharp" title="Left: softer, blurred edges. Right: crisper, sharper edges.">Sharpness</label><output id="pSharpO">0</output><input type="range" id="pSharp" min="-100" max="100" value="0"></div>
   <label class="fl">Remove background<select id="pBg" class="tin">
     <option value="none">Keep everything</option><option value="auto">Auto (colour at the corner)</option><option value="white">White / light background</option><option value="black">Black / dark background</option></select></label>
   <div class="sl" id="pTolW"><label for="pTol">Background tolerance</label><output id="pTolO">40</output><input type="range" id="pTol" min="0" max="200" value="40"></div>
@@ -2667,6 +2670,7 @@ function markWarp(pg, bx, by, bw, bh, P) {
     const style = P.style || 'single', ang = ((P.sAngle ?? -25) * Math.PI) / 180;
     let wd = Math.max(.6, P.sWidth ?? 3); if (style === 'hair') wd = Math.max(.7, wd * .4); if (style === 'scuff') wd *= 4;
     const str = Math.max(0, Math.min(1, (P.sStrength ?? 100) / 100)), darkTone = P.tone === 'dark';
+    const shk = Math.max(-1, Math.min(1, (P.sSharp || 0) / 100)), brk = Math.max(-1, Math.min(1, (P.sBright || 0) / 100)), soft = shk < 0 ? 1 - shk * 1.6 : 1;   // sharpness and brightness
     const surf = C.mB * max, inkLv = Math.max(C.mF, C.mB) * max, whiteLv = Math.min(max, Math.max(inkLv * .97, surf + (max - surf) * .72)) * (style === 'scuff' ? .85 : 1), darkLv = Math.max(0, Math.min(C.mF, C.mB) * max * .35);
     const count = style === 'multi' ? Math.max(2, Math.round(P.sCount ?? 3)) : style === 'short' ? Math.max(3, Math.round(P.sCount ?? 3) + 2) : style === 'cross' ? 2 : 1;
     let mx0 = C.bw, my0 = C.bh, mx1 = 0, my1 = 0; for (const c of C.comps) { mx0 = Math.min(mx0, c.x); my0 = Math.min(my0, c.y); mx1 = Math.max(mx1, c.x + c.w); my1 = Math.max(my1, c.y + c.h); }
@@ -2682,12 +2686,14 @@ function markWarp(pg, bx, by, bw, bh, P) {
     const W = new Float32Array(n), rs = seeded((P.seed || 1) * 977 + C.bw);
     for (const L of lines) for (let y = 0; y < C.bh; y++) for (let x = 0; x < C.bw; x++) {
       const dx = x + .5 - L.cx, dy = y + .5 - L.cy, al = dx * L.vx + dy * L.vy, ac = dx * L.qx + dy * L.qy;
-      if (Math.abs(al) > L.len + 2 || Math.abs(ac) > L.w * 2 + 3) continue;
+      if (Math.abs(al) > L.len + 2 || Math.abs(ac) > (L.w * 2 + 3) * soft + 2) continue;
       const taper = Math.max(0, Math.min(1, (L.len - Math.abs(al)) / (L.len * .3)));   // fades and thins toward both ends
       const wob = 1 + .3 * Math.sin(al * .21 + L.ph) * Math.sin(al * .053 + L.ph * 2), half = Math.max(.45, L.w / 2 * wob * (.4 + .6 * taper));
       const bend = style === 'curved' ? (al * al / (L.len * L.len) - .33) * L.len * .28 * (L.ph % 2 < 1 ? 1 : -1) : Math.sin(al * .02 + L.ph) * L.w * .4;   // not perfectly straight (curved: a clear arc)
-      const d = (ac - bend) / half;
-      let wgt = Math.exp(-d * d * 1.6) * Math.pow(taper, .7) * L.amp;
+      const d = (ac - bend) / (half * soft);
+      let prof = Math.exp(-d * d * 1.6 / (shk < 0 ? 1 : 1)); if (shk > 0) prof = Math.max(0, Math.min(1, (prof - .5) * (1 + shk * 5) + .5));   // sharper: crisp edges; softer: wider, blurred edges
+      if (shk < 0) prof *= 1 / Math.sqrt(soft) + (1 - 1 / Math.sqrt(soft)) * .35;
+      let wgt = prof * Math.pow(taper, .7) * L.amp;
       const stri = .6 + .4 * (.5 + .5 * Math.sin((ac - bend) * 2.7 + Math.sin(al * .09 + L.ph) * 2));   // fine lines along the scratch
       wgt *= style === 'scuff' ? .55 + .45 * stri : style === 'hair' ? .92 + .08 * stri : .8 + .2 * stri;
       if (style === 'dashed' && Math.sin(al * .18 + L.ph) + .35 * Math.sin(al * .61 + L.ph) < -.15) wgt = 0;   // broken scratch
@@ -2698,8 +2704,9 @@ function markWarp(pg, bx, by, bw, bh, P) {
       const i = y * C.bw + x; let w0 = W[i] * str; if (w0 <= .002) continue;
       if (w0 > .45 && rs() > .96) w0 = Math.min(1, w0 * 1.35);   // sparkle
       const g = gaussOf(rg) * sigma;
-      if (darkTone) { const dk = darkLv + (surf - darkLv) * .25 * tex[i] + g * .5; put(C.bx + x, C.by + y, c => { const v = I[i * cc + c]; return Math.min(v, v + (dk - v) * w0); }); }   // only ever darkens
-      else { const white = whiteLv * (.88 + .12 * tex[i]) + g; put(C.bx + x, C.by + y, c => { const v = I[i * cc + c]; return Math.max(v, v + (white - v) * w0); }); }   // only ever brightens
+      const lift = t => brk > 0 ? t + (max - t) * brk : t * (1 + brk);   // brightness: +100 = fully white, -100 = fully black
+      if (darkTone) { const dk = darkLv + (surf - darkLv) * .25 * tex[i] + g * .5; put(C.bx + x, C.by + y, c => { const v = I[i * cc + c]; return brk ? v + (lift(dk) - v) * w0 : Math.min(v, v + (dk - v) * w0); }); }   // only ever darkens (unless brightness is set)
+      else { const white = whiteLv * (.88 + .12 * tex[i]) + g; put(C.bx + x, C.by + y, c => { const v = I[i * cc + c]; return brk ? v + (lift(white) - v) * w0 : Math.max(v, v + (white - v) * w0); }); }   // only ever brightens (unless brightness is set)
     }
   }
   else if (mode === 'extra') {
@@ -3319,7 +3326,7 @@ function stepLabel(st) {
   if (st.op === 'fill') return `Fill ${hex(st.rgb)} at ${pc(st.fx)}, ${pc(st.fy)}`;
   if (st.op === 'mark') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), at = ` at ${pc(st.fx)}, ${pc(st.fy)}`;
     return {broken: `Broken Mark: ${q.amount} gaps of ${Math.round(q.size)} px`, extra: `Extra Mark: ${q.amount} × ${Math.round(q.size)} px`, shift: `Shift Mark ${sg(q.dx)}, ${sg(q.dy)} px${q.angle ? ', ' + sg(q.angle) + '°' : ''}`,
-      scratch: `Scratch Mark: ${q.tone === 'dark' ? 'dark' : 'white'} ${SCR_NAMES[q.style] || q.style}, ${Math.round(q.sWidth)} px at ${sg(q.sAngle)}°`, contrast: `Contrast Mark ${sg(q.contrast)}%`, missing: `Missing Mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
+      scratch: `Scratch Mark: ${q.tone === 'dark' ? 'dark' : 'white'} ${SCR_NAMES[q.style] || q.style}, ${Math.round(q.sWidth)} px at ${sg(q.sAngle)}°${q.sBright ? ', brightness ' + sg(q.sBright) : ''}${q.sSharp ? ', sharpness ' + sg(q.sSharp) : ''}`, contrast: `Contrast Mark ${sg(q.contrast)}%`, missing: `Missing Mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
   if (st.op === 'leadx') { const q = st.P; const br = q.bright ? `, brightness ${q.bright > 0 ? '+' : ''}${q.bright}` : ''; return (q.kind === 'burr' ? `Lead burr${q.shape && q.shape !== 'mixed' ? ' (' + q.shape + ')' : ''}: ${q.amount} per lead, ${Math.round(q.size)} px${q.only ? ' (one lead)' : ''} at ${pc(st.fx)}, ${pc(st.fy)}` : `Uncut tiebar (${{full: 'not cut', some: 'some gaps', stub: 'leftover stubs', thin: 'thin neck', bent: 'bent', protrude: 'dambar protrusion'}[q.style]}) at ${q.pos}% from the body, at ${pc(st.fx)}, ${pc(st.fy)}`) + br; }
   if (st.op === 'lead' || st.op === 'leads') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), parts = [];
     if (q.pitch) parts.push(q.rigid ? `pitch shift ${sg(q.pitch)} px` : `pitch bend ${sg(q.pitch)} px`); if (q.length) parts.push(`length ${sg(q.length)} px`); if (q.skew) parts.push(`skew ${sg(q.skew)}° at ${Math.round((q.bendAt ?? .25) * 100)}%`); if (q.width) parts.push(`width ${sg(q.width)} px`);
@@ -4041,10 +4048,37 @@ addEventListener('keydown', e => {
 
 
 /* ---------- insert image (defects, cracks…) and piece settings ---------- */
-const pieceDefaults = () => ({blend: 'normal', bg: 'none', tol: 40, feather: 0, angle: 0, bright: 0, adapt: false});
-const pieceIdentity = o => !o.opts || (o.opts.blend === 'normal' && o.opts.bg === 'none' && !o.opts.feather && !o.opts.angle && !o.opts.bright && !o.opts.adapt);
+const pieceDefaults = () => ({blend: 'normal', bg: 'none', tol: 40, feather: 0, angle: 0, bright: 0, sharp: 0, adapt: false});
+const pieceIdentity = o => !o.opts || (o.opts.blend === 'normal' && o.opts.bg === 'none' && !o.opts.feather && !o.opts.angle && !o.opts.bright && !o.opts.sharp && !o.opts.adapt);
+// sharpness: -100 = soft, blurred edges; +100 = crisp edges and stronger detail (unsharp mask, steeper alpha edges)
+function sharpenPx(px, w, h, sv) {
+  const n = w * h, k = Math.max(-1, Math.min(1, sv / 100));
+  const gblur = (src, sig) => {   // separable gaussian on a float plane
+    const r = Math.max(1, Math.ceil(sig * 2.5)), ker = []; let sum = 0; for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sig * sig)); ker.push(v); sum += v; }
+    for (let i = 0; i < ker.length; i++) ker[i] /= sum;
+    const t = new Float32Array(n), o = new Float32Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let a = 0; for (let i = -r; i <= r; i++) a += ker[i + r] * src[y * w + Math.min(w - 1, Math.max(0, x + i))]; t[y * w + x] = a; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let a = 0; for (let i = -r; i <= r; i++) a += ker[i + r] * t[Math.min(h - 1, Math.max(0, y + i)) * w + x]; o[y * w + x] = a; }
+    return o; };
+  const A = new Float32Array(n); for (let i = 0; i < n; i++) A[i] = px[i * 4 + 3] / 255;
+  const C = [0, 1, 2].map(c => { const p = new Float32Array(n); for (let i = 0; i < n; i++) p[i] = px[i * 4 + c] * A[i]; return p; });   // premultiplied, so edges don't pick up dark fringes
+  if (k < 0) {   // softer: blur colour and alpha together
+    const sig = .3 + -k * Math.max(1.1, Math.min(w, h) * .02);
+    const Ab = gblur(A, sig), Cb = C.map(p => gblur(p, sig));
+    for (let i = 0; i < n; i++) { const a = Ab[i]; px[i * 4 + 3] = Math.round(a * 255); for (let c = 0; c < 3; c++) px[i * 4 + c] = a > .002 ? Math.max(0, Math.min(255, Math.round(Cb[c][i] / a))) : px[i * 4 + c]; }
+    return;
+  }
+  // sharper: unsharp mask on the colour, and a steeper alpha edge (soft rims become crisp)
+  const sig = 1.1, amt = k * 2.2, Ab = gblur(A, sig), U = [0, 1, 2].map(c => { const p = new Float32Array(n); for (let i = 0; i < n; i++) p[i] = px[i * 4 + c]; return p; }), Ub = U.map(p => gblur(p, sig));
+  const g = 1 + k * 4;
+  for (let i = 0; i < n; i++) {
+    let a = A[i] + (A[i] - Ab[i]) * amt * .5; a = Math.max(0, Math.min(1, (a - .5) * g + .5)); if (A[i] < .02) a = 0;
+    px[i * 4 + 3] = Math.round(a * 255);
+    for (let c = 0; c < 3; c++) px[i * 4 + c] = Math.max(0, Math.min(255, Math.round(U[c][i] + (U[c][i] - Ub[c][i]) * amt)));
+  }
+}
 function processPiece(o) {   // background removal, soft edges and rotation, on an RGBA copy
-  const baseKey = JSON.stringify([o.opts.bg, o.opts.tol, o.opts.feather, o.opts.bright || 0]);
+  const baseKey = JSON.stringify([o.opts.bg, o.opts.tol, o.opts.feather, o.opts.bright || 0, o.opts.sharp || 0]);
   if (o._base && o._base.key === baseKey && o._base.clip === o.clip) return rotatePiece(o._base.canvas, o.opts.angle);
   const c = o.clip, w = c.w, h = c.h, px = TC.toRGBA(c), op = o.opts, n = w * h;
   if (c.mask) for (let i = 0; i < n; i++) if (!c.mask[i]) px[i * 4 + 3] = 0;
@@ -4066,6 +4100,7 @@ function processPiece(o) {   // background removal, soft edges and rotation, on 
     }
     for (let i = 0; i < n; i++) px[i * 4 + 3] = Math.min(px[i * 4 + 3], Math.round(A[i]));
   }
+  if (op.sharp) sharpenPx(px, w, h, op.sharp);
   if (op.bright) {   // brighter: towards white, darker: towards black
     const b = Math.max(-1, Math.min(1, op.bright / 100));
     for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = px[i * 4 + c]; px[i * 4 + c] = b > 0 ? v + (255 - v) * b : v * (1 + b); }
@@ -4119,11 +4154,12 @@ function pieceUI() {
   if (!was) fillTplCat();
   const o = obj.opts;
   $('pAdapt').checked = !!o.adapt; $('pBlend').value = o.blend; $('pBg').value = o.bg; $('pTol').value = o.tol; $('pTolO').textContent = o.tol; $('pTolW').hidden = o.bg === 'none';
+  $('pSharp').value = o.sharp || 0; $('pSharpO').textContent = (o.sharp > 0 ? '+' : o.sharp < 0 ? '−' : '') + Math.abs(o.sharp || 0) + (o.sharp > 0 ? ' sharper' : o.sharp < 0 ? ' softer' : '');
   $('pBright').value = o.bright || 0; $('pBrightO').textContent = (o.bright > 0 ? '+' : o.bright < 0 ? '−' : '') + Math.abs(o.bright || 0);
   $('pFeather').value = o.feather; $('pFeatherO').textContent = o.feather + ' px'; $('pAngle').value = o.angle; $('pAngleO').textContent = o.angle + '°';
   $('pStr').value = Math.round(obj.opacity * 100); $('pStrO').textContent = Math.round(obj.opacity * 100) + '%';
 }
-[['pAdapt', 'adapt', (v, el) => el.checked], ['pBright', 'bright', Number], ['pBlend', 'blend', v => v], ['pBg', 'bg', v => v], ['pTol', 'tol', Number], ['pFeather', 'feather', Number], ['pAngle', 'angle', Number]].forEach(([id, key, cv]) =>
+[['pAdapt', 'adapt', (v, el) => el.checked], ['pBright', 'bright', Number], ['pSharp', 'sharp', Number], ['pBlend', 'blend', v => v], ['pBg', 'bg', v => v], ['pTol', 'tol', Number], ['pFeather', 'feather', Number], ['pAngle', 'angle', Number]].forEach(([id, key, cv]) =>
   $(id).addEventListener(id === 'pAdapt' ? 'change' : 'input', () => { if (!obj || obj.tool !== 'image') return; obj.opts[key] = cv($(id).value, $(id)); pieceUI(); if (key === 'blend' || key === 'adapt') drawOv(); else rebuildPiece(); }));
 window.__tiffDebug = () => ({angle: obj && obj.opts ? obj.opts.angle : null, B: obj && objBox(obj), H: obj && objHandles(obj), pw: doc && doc.pages[page].w});   // used by automated tests
 document.querySelectorAll('[data-prot]').forEach(b => b.addEventListener('click', () => {
@@ -4601,7 +4637,7 @@ function markParams() {
   return {mode: markMode, polarity: $('mPol').value, thr: mark && mark.manualThr ? +$('mThr').value / 100 : null, seed: mark ? mark.seed : 1,
     amount: markMode === 'broken' ? +$('mBreaks').value : +$('mExtraN').value, size: markMode === 'broken' ? +$('mGap').value : +$('mExtraL').value,
     dx: +$('mDx').value, dy: +$('mDy').value, angle: +$('mAngle').value, contrast: +$('mContrast').value, strength: +$('mStrength').value,
-    style: markStyle, tone: markTone, sAngle: +$('mSAngle').value, sWidth: +$('mSWidth').value, sCount: +$('mSCount').value, sStrength: +$('mSStrength').value};
+    style: markStyle, tone: markTone, sAngle: +$('mSAngle').value, sWidth: +$('mSWidth').value, sCount: +$('mSCount').value, sStrength: +$('mSStrength').value, sBright: +$('mSBright').value, sSharp: +$('mSSharp').value};
 }
 const markActive = P => P.mode === 'shift' ? !!(P.dx || P.dy || P.angle) : P.mode === 'contrast' ? P.contrast !== 0 : true;
 function setMarkMode(m) {
@@ -4622,7 +4658,7 @@ function markUI() {
   $('mBreaksO').textContent = $('mBreaks').value; $('mGapO').textContent = $('mGap').value + ' px'; $('mExtraNO').textContent = $('mExtraN').value; $('mExtraLO').textContent = $('mExtraL').value + ' px';
   $('mDxO').textContent = sg(+$('mDx').value) + ' px'; $('mDyO').textContent = sg(+$('mDy').value) + ' px'; $('mAngleO').textContent = sg(+$('mAngle').value) + '°';
   $('mContrastO').textContent = sg(+$('mContrast').value) + '%'; $('mStrengthO').textContent = $('mStrength').value + '%';
-  $('mSAngleO').textContent = sg(+$('mSAngle').value) + '°'; $('mSWidthO').textContent = $('mSWidth').value + ' px'; $('mSCountO').textContent = $('mSCount').value; $('mSStrengthO').textContent = $('mSStrength').value + '%';
+  $('mSAngleO').textContent = sg(+$('mSAngle').value) + '°'; $('mSWidthO').textContent = $('mSWidth').value + ' px'; $('mSCountO').textContent = $('mSCount').value; $('mSStrengthO').textContent = $('mSStrength').value + '%'; { const b = +$('mSBright').value, h = +$('mSSharp').value; $('mSBrightO').textContent = (b > 0 ? '+' : '') + b; $('mSSharpO').textContent = (h > 0 ? '+' + h + ' sharper' : h < 0 ? h + ' softer' : '0'); }
   document.querySelectorAll('[data-ms]').forEach(b => b.setAttribute('aria-checked', b.dataset.ms === markStyle)); $('mSCountW').hidden = markStyle !== 'multi' && markStyle !== 'short';
   document.querySelectorAll('[data-mt]').forEach(b => b.setAttribute('aria-checked', b.dataset.mt === markTone));
   document.querySelectorAll('.mstyles svg path[stroke="#fff"], .mstyles svg path[stroke="#ffffff"], .mstyles svg path[stroke="#05070d"]').forEach(pth => pth.setAttribute('stroke', markTone === 'dark' ? '#05070d' : '#fff'));
@@ -4671,14 +4707,14 @@ function applyMark() {
 }
 function clearMarkSettings() {
   $('mBreaks').value = 4; $('mGap').value = 3; $('mExtraN').value = 2; $('mExtraL').value = 20; $('mDx').value = 0; $('mDy').value = 0; $('mAngle').value = 0;
-  $('mContrast').value = -50; $('mStrength').value = 100; $('mSAngle').value = -25; $('mSWidth').value = 3; $('mSCount').value = 3; $('mSStrength').value = 100; $('mPol').value = 'auto'; $('mThr').value = 50;
+  $('mContrast').value = -50; $('mStrength').value = 100; $('mSAngle').value = -25; $('mSWidth').value = 3; $('mSCount').value = 3; $('mSStrength').value = 100; $('mSBright').value = 0; $('mSSharp').value = 0; $('mPol').value = 'auto'; $('mThr').value = 50;
 }
 $('mApply').onclick = applyMark;
 $('mReset').onclick = () => { clearMarkSettings(); if (mark) { mark.manualThr = false; mark.seed = 1; updateMark(); } markUI(); };
 $('mShuffle').onclick = () => { if (!mark) return; mark.seed = (mark.seed || 1) + 1; updateMark(); };
 document.querySelectorAll('[data-mt]').forEach(b => b.addEventListener('click', () => { markTone = b.dataset.mt; try { localStorage.setItem('tiffEditorScratchTone', markTone); } catch (e) {} markUI(); if (mark) updateMark(); }));
 document.querySelectorAll('[data-ms]').forEach(b => b.addEventListener('click', () => { markStyle = b.dataset.ms; try { localStorage.setItem('tiffEditorScratchStyle', markStyle); } catch (e) {} markUI(); if (mark) updateMark(); }));
-['mBreaks', 'mGap', 'mExtraN', 'mExtraL', 'mDx', 'mDy', 'mAngle', 'mContrast', 'mStrength', 'mSAngle', 'mSWidth', 'mSCount', 'mSStrength'].forEach(id => $(id).addEventListener('input', () => { markUI(); if (mark) updateMark(); }));
+['mBreaks', 'mGap', 'mExtraN', 'mExtraL', 'mDx', 'mDy', 'mAngle', 'mContrast', 'mStrength', 'mSAngle', 'mSWidth', 'mSCount', 'mSStrength', 'mSBright', 'mSSharp'].forEach(id => $(id).addEventListener('input', () => { markUI(); if (mark) updateMark(); }));
 $('mPol').addEventListener('change', () => { if (mark) updateMark(); markUI(); });
 $('mThr').addEventListener('input', () => { if (mark) { mark.manualThr = true; updateMark(); } });
 $('mShow').addEventListener('change', drawOv);
