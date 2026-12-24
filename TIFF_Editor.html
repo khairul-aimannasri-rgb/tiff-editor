@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612240938; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612240945; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -147,7 +147,9 @@ button,input,select{font:inherit;color:inherit}
 .stage.over .drop{display:grid}
 .busy{position:absolute;inset:0;display:none;place-items:center;background:#0b143388;font-weight:600;z-index:6}
 .busy.on{display:grid}
-.status{display:flex;gap:16px;flex-wrap:wrap;padding:8px max(1.5vw,10px);color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.statusbar{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-right:8px}
+.status{display:flex;gap:16px;flex-wrap:wrap;padding:8px max(1.5vw,10px);color:var(--mute);font-size:13px;flex:1;min-width:0}
+.statusbar .zoom{margin:3px 0;padding:1px;border-radius:10px}.statusbar .zoom .ic{width:32px!important;height:30px}.statusbar .zpct{height:30px;min-width:54px;font-size:13px}.statusbar .zfit{height:30px;font-size:13px;padding:0 9px}.statusbar .zoom .ic svg{width:17px;height:17px}
 .status b{color:var(--ink);font-weight:500}
 #updWrap{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}#updWrap:not([hidden])+.btn{margin-left:0}#updWrap[hidden]{display:none}#updTxt b{color:var(--acc,#4fc1c6);font-weight:600}
 .vgrid{position:absolute;inset:0;display:none;gap:8px;padding:8px;overflow:auto;grid-auto-rows:minmax(260px,1fr)}
@@ -161,6 +163,8 @@ button,input,select{font:inherit;color:inherit}
 .vbody .vthumb{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 16px)}
 .vbody .scroller{padding:8px}
 .empty0{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mute);text-align:center;padding:20px}.empty0 b{color:var(--ink);font-size:18px}.empty0[hidden]{display:none}
+#zboxLayer{position:absolute;inset:0;z-index:30;cursor:crosshair}#zboxLayer[hidden]{display:none}#zboxRect{position:fixed;border:2px dashed #f7e463;background:#f7e46314;pointer-events:none}#zboxRect[hidden]{display:none}.zboxHint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#0b1433e6;color:#f7e463;padding:6px 12px;border-radius:8px;font-size:13px;pointer-events:none;white-space:nowrap}
+#zAuto[aria-pressed=true],#zBox[aria-pressed=true]{color:var(--acc)}
 .logoo{display:inline-block;width:.86em;height:.86em;margin:0 .01em 0 .02em;vertical-align:-.1em}
 #insBtn,#leadBtn,#markBtn,.ic.lab,#shapeBtn{width:auto;min-width:46px;padding:2px 13px 0 9px;flex-direction:column;gap:1px;justify-content:center}
 #insBtn .car,#leadBtn .car,#markBtn .car{right:2px;bottom:5px}
@@ -236,15 +240,10 @@ button,input,select{font:inherit;color:inherit}
         </div>
       </div>
     </div>
-    <div class="zoom" role="group" aria-label="Zoom">
-      <button class="ic" id="zOut" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/></svg></button>
-      <button class="zpct" id="zPct" title="Show at 100% (1)">100%</button>
-      <button class="ic" id="zIn" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg></button>
-      <button class="zfit" id="zFit" title="Fit to window (0)" aria-pressed="true">Fit</button>
-    </div>
   </div>
   <div class="stage" id="stage">
     <div class="vgrid" id="vgrid"></div>
+    <div id="zboxLayer" hidden><div id="zboxRect" hidden></div><div class="zboxHint">Drag a box around the area to zoom every view to it · Esc to cancel</div></div>
     <div class="scroller" id="scroller"><div class="frame" id="frame"><canvas id="view" width="10" height="10"></canvas><canvas id="ov" width="10" height="10"></canvas><div id="cropBox"></div><input id="tedit" class="tedit" autocomplete="off" spellcheck="false" aria-label="Type your text"></div></div>
     <div class="empty0" id="empty0"><svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/></svg>
       <b>Open a .tif image to start</b><button class="btn pri" id="emptyOpen">Open .tif</button></div>
@@ -261,7 +260,17 @@ button,input,select{font:inherit;color:inherit}
     <div class="busy" id="busy">Working…</div>
   </div>
   <nav class="pages" id="pages" aria-label="Pages"></nav>
+  <div class="statusbar">
   <div class="status" id="status"></div>
+  <div class="zoom" role="group" aria-label="Zoom">
+      <button class="ic" id="zOut" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/></svg></button>
+      <button class="zpct" id="zPct" title="Show at 100% (1)">100%</button>
+      <button class="ic" id="zIn" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg></button>
+      <button class="zfit" id="zFit" title="Fit to window (0)" aria-pressed="true">Fit</button>
+      <button class="zfit" id="zAuto" title="Auto zoom: find the unit and zoom every view to it" aria-pressed="false">Auto</button>
+      <button class="ic" id="zBox" title="Zoom to an area: drag a box on the image, every view zooms to it" aria-label="Zoom to area" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+    </div>
+  </div>
 </section>
 
 <style>
@@ -2323,6 +2332,36 @@ function leadInfo(pg, bx, by, bw, bh, P) {
   const r = leadAnalyse(pg, bx, by, bw, bh, P); return {length: r.length, width: Math.round(r.width * 10) / 10, thr: r.t, polarity: r.polarity, root: r.root, A: r.A, bx, by, bw, bh};
 }
 
+// ---------- find the unit (the component): the cluster of small bright features (leads, marking) around the middle ----------
+function findUnit(pg) {
+  const f = Math.max(1, Math.ceil(Math.max(pg.w, pg.h) / 256)), W = Math.floor(pg.w / f), H = Math.floor(pg.h / f);
+  if (W < 16 || H < 16) return null;
+  const L = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0; for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) s += leadLum(pg, x * f + i, y * f + j); L[y * W + x] = s / (f * f); }
+  const k = Math.max(3, Math.round(Math.min(W, H) * .12)) | 1, hk = k >> 1;
+  const pass = (src, fn, horiz) => { const o = new Float32Array(W * H);   // 1-D min / max filter
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = fn === 'min' ? 9 : -9;
+      for (let d = -hk; d <= hk; d++) { const xx = horiz ? Math.min(W - 1, Math.max(0, x + d)) : x, yy = horiz ? y : Math.min(H - 1, Math.max(0, y + d)), t = src[yy * W + xx]; v = fn === 'min' ? Math.min(v, t) : Math.max(v, t); }
+      o[y * W + x] = v; } return o; };
+  const open = pass(pass(pass(pass(L, 'min', true), 'min', false), 'max', true), 'max', false);
+  const T = new Float32Array(W * H); for (let i = 0; i < W * H; i++) T[i] = L[i] - open[i];   // top-hat: small bright things
+  const srt = Float32Array.from(T).sort(), thr = Math.max(.12, srt[Math.floor(srt.length * .96)]);
+  const lab = new Int32Array(W * H), feats = [];
+  for (let i0 = 0; i0 < W * H; i0++) { if (lab[i0] || T[i0] <= thr) continue; const st = [i0]; lab[i0] = 1; let n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+    while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; n++; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (!lab[j] && T[j] > thr) { lab[j] = 1; st.push(j); } } }
+    const touches = x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1;
+    if (n >= 3 && !touches && x1 - x0 < W * .3 && y1 - y0 < H * .3) feats.push({x0, y0, x1, y1, n, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2}); }
+  if (feats.length < 3) return null;
+  const med = a => { const b = [...a].sort((p, q) => p - q); return b[b.length >> 1]; };
+  const ma = med(feats.map(q => q.n)), uni = feats.filter(q => q.n >= ma * .25 && q.n <= ma * 4);   // lead-sized features
+  const cx = med(uni.map(q => q.cx)), cy = med(uni.map(q => q.cy)), d = uni.map(q => Math.hypot(q.cx - cx, q.cy - cy)), lim = [...d].sort((p, q) => p - q)[Math.floor(d.length * .8)] * 1.25 + 3;
+  const sel = uni.filter((q, i) => d[i] <= lim); if (sel.length < 3) return null;
+  let x0 = Math.min(...sel.map(q => q.x0)), y0 = Math.min(...sel.map(q => q.y0)), x1 = Math.max(...sel.map(q => q.x1)) + 1, y1 = Math.max(...sel.map(q => q.y1)) + 1;
+  const mx = (x1 - x0) * .15 + 4, my = (y1 - y0) * .15 + 4;
+  const bx = Math.max(0, Math.floor((x0 - mx) * f)), by = Math.max(0, Math.floor((y0 - my) * f)), bx2 = Math.min(pg.w, Math.ceil((x1 + mx) * f)), by2 = Math.min(pg.h, Math.ceil((y1 + my) * f));
+  return {x: bx, y: by, w: bx2 - bx, h: by2 - by};
+}
 // ---------- lead burr and uncut tiebar: added metal on the leads ----------
 // leadParts: every lead in a box with its true outline (not the padded boxes leadDetect gives the bender)
 function leadParts(pg, bx, by, bw, bh, P = {}) {
@@ -2844,7 +2883,7 @@ async function save(pages, opts = {}) {
   return {bytes: out, warnings: [...new Set(warnings)]};
 }
 
-const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, adaptClip, leadExtra, leadPartsInfo, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
+const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, adaptClip, leadExtra, leadPartsInfo, findUnit, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TiffCore = api;
 })(typeof self !== 'undefined' ? self : globalThis);
 
@@ -2888,16 +2927,47 @@ function typeLabel(p) {
   const a = p.alpha ? ' + alpha' : '';
   return p.kind === 'gray' ? `${p.bits}-bit grey${a}` : p.kind === 'palette' ? `${p.origBps || p.bits}-bit palette${a}` : p.kind === 'cmyk' ? `${p.bits * 4}-bit CMYK${a}` : p.kind === 'bilevel' ? '1-bit black & white' : `${p.bits * 3}-bit RGB${a}`;
 }
-function viewThumb(i, box) {   // a scaled picture of a page for a view that is not being edited (cached per page version and size)
-  const pg = doc.pages[i], bw = Math.max(40, box.clientWidth - 16), bh = Math.max(40, box.clientHeight - 16), dpr = devicePixelRatio || 1;
-  const f = Math.min(1, bw * dpr / pg.w, bh * dpr / pg.h), w = Math.max(1, Math.round(pg.w * f)), h = Math.max(1, Math.round(pg.h * f));
-  let c = VG.thumbs.get(pg);
-  if (!c || c.width !== w || c.height !== h) {
-    c = document.createElement('canvas'); c.className = 'vthumb'; c.width = w; c.height = h;
-    const src = f < 1 ? TC.resize(pg, w, h) : pg; c.getContext('2d').putImageData(new ImageData(TC.toRGBA(src), w, h), 0, 0); VG.thumbs.set(pg, c);
+function viewThumb(i, box) {   // a scaled picture of a page for a view that is not being edited: the same area as the edited view (cached per page version, size and area)
+  const pg0 = doc.pages[i], R0 = VG.region, bw = Math.max(40, box.clientWidth - 16), bh = Math.max(40, box.clientHeight - 16), dpr = devicePixelRatio || 1;
+  const rx = R0 ? Math.max(0, Math.floor(R0.x * pg0.w)) : 0, ry = R0 ? Math.max(0, Math.floor(R0.y * pg0.h)) : 0;
+  const rw = R0 ? Math.max(1, Math.min(pg0.w - rx, Math.ceil(R0.w * pg0.w))) : pg0.w, rh = R0 ? Math.max(1, Math.min(pg0.h - ry, Math.ceil(R0.h * pg0.h))) : pg0.h;
+  const f = Math.min(1, bw * dpr / rw, bh * dpr / rh), w = Math.max(1, Math.round(rw * f)), h = Math.max(1, Math.round(rh * f)), key = [rx, ry, rw, rh, w, h].join(',');
+  let c = VG.thumbs.get(pg0);
+  if (!c || c.dataset.key !== key) {
+    c = document.createElement('canvas'); c.className = 'vthumb'; c.width = w; c.height = h; c.dataset.key = key;
+    const part = R0 ? TC.crop(pg0, rx, ry, rw, rh) : pg0, src = f < 1 ? TC.resize(part, w, h) : part;
+    c.getContext('2d').putImageData(new ImageData(TC.toRGBA(src), w, h), 0, 0); VG.thumbs.set(pg0, c);
   }
-  const sc = Math.min(bw / pg.w, bh / pg.h); c.style.width = Math.round(pg.w * sc) + 'px'; c.style.height = Math.round(pg.h * sc) + 'px';
+  const sc = Math.min(bw / rw, bh / rh); c.style.width = Math.round(rw * sc) + 'px'; c.style.height = Math.round(rh * sc) + 'px';
   return c;
+}
+/* ---------- the same area in every view: auto zoom to the unit, zoom to a dragged box, and following the edited view ---------- */
+function regionFromView() {   // the part of the page the edited view shows now (fractions), or null when it shows the whole page
+  if (!doc || zoomK === null) return null;
+  const pg = doc.pages[page], vr = view.getBoundingClientRect(), sr = scroller.getBoundingClientRect(), k = vr.width / pg.w;
+  const x0 = Math.max(0, (sr.left - vr.left) / k), y0 = Math.max(0, (sr.top - vr.top) / k), x1 = Math.min(pg.w, (sr.right - vr.left) / k), y1 = Math.min(pg.h, (sr.bottom - vr.top) / k);
+  if (x1 - x0 >= pg.w * .98 && y1 - y0 >= pg.h * .98) return null;
+  return {x: x0 / pg.w, y: y0 / pg.h, w: (x1 - x0) / pg.w, h: (y1 - y0) / pg.h};
+}
+let VGsync = 0, VGapplying = false;
+function syncViews() { if (!gridOn() || VGapplying) return; cancelAnimationFrame(VGsync); VGsync = requestAnimationFrame(() => { const r = regionFromView(), o = VG.region;
+  if (JSON.stringify(r && Object.values(r).map(v => Math.round(v * 400))) === JSON.stringify(o && Object.values(o).map(v => Math.round(v * 400)))) return; VG.region = r; viewsUI(); }); }
+function zoomToRegion(R0) {   // fit a page area (fractions) into the edited view and centre it; the other views follow
+  if (!doc) return; VG.region = R0;
+  if (!R0) { zoomK = null; fit(); viewsUI(); return; }
+  const pg = doc.pages[page], pad = 18, rw = R0.w * pg.w, rh = R0.h * pg.h;
+  VGapplying = true; zoomK = Math.min(32, Math.max(.02, Math.min((scroller.clientWidth - pad) / rw, (scroller.clientHeight - pad) / rh))); fit();
+  requestAnimationFrame(() => { const vr = view.getBoundingClientRect(), sr = scroller.getBoundingClientRect(), k = vr.width / pg.w;
+    scroller.scrollLeft += vr.left + (R0.x * pg.w + rw / 2) * k - (sr.left + sr.width / 2); scroller.scrollTop += vr.top + (R0.y * pg.h + rh / 2) * k - (sr.top + sr.height / 2);
+    VGapplying = false; viewsUI(); render(); });
+}
+function autoZoom() {
+  if (!doc) return; const boxes = [];
+  for (const pg of doc.pages) { try { const b = TC.findUnit(pg); if (b && b.w * b.h >= pg.w * pg.h * .03) boxes.push({x: b.x / pg.w, y: b.y / pg.h, w: b.w / pg.w, h: b.h / pg.h}); } catch (e) {} }
+  if (!boxes.length) { msg('warn', 'Could not find the unit automatically. Use the zoom-to-area button and drag a box around it.'); return false; }
+  boxes.sort((a, b) => a.w * a.h - b.w * b.h);   // views show the same unit: the tightest box found in any view
+  zoomToRegion(boxes[0]); $('zAuto').setAttribute('aria-pressed', 'true');
+  msg('ok', 'Zoomed every view to the unit. Fit shows the whole picture again.'); return true;
 }
 const ICON_MAX = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const ICON_MIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
@@ -2935,7 +3005,7 @@ function viewsUI() {
 function selectView(i) {
   if (!doc || i === page) return;
   commitObj(); if (typeof lead !== 'undefined') { lead = null; leadDraft = null; } if (typeof mark !== 'undefined') { mark = null; markDraft = null; }
-  page = i; zoomK = null; setCrop(false); viewsUI(); render();
+  page = i; zoomK = null; setCrop(false); const keep = VG.region; viewsUI(); render(); if (keep) zoomToRegion(keep);
   if (typeof leadUI === 'function') leadUI(); if (typeof markUI === 'function') markUI();
 }
 
@@ -2971,7 +3041,7 @@ function fit() {   // size the canvas on screen for the current zoom (fit enlarg
   zoomUI();
 }
 function zoomUI() {
-  if (!doc) return; const k = curK(), pc = k * 100;
+  if (!doc) return; syncViews(); const k = curK(), pc = k * 100;
   $('zPct').textContent = (pc < 10 ? pc.toFixed(1) : Math.round(pc)) + '%';
   $('zFit').setAttribute('aria-pressed', zoomK === null);
   $('zIn').disabled = k >= 32; $('zOut').disabled = k <= .02;
@@ -2995,7 +3065,23 @@ const zoomStep = dir => { const k = curK(); return dir > 0 ? (STEPS.find(z => z 
 $('zIn').onclick = () => doc && setZoom(zoomStep(1));
 $('zOut').onclick = () => doc && setZoom(zoomStep(-1));
 $('zPct').onclick = () => doc && setZoom(1);
-$('zFit').onclick = () => { if (!doc) return; zoomK = null; fit(); setZoom(fitK()); };
+$('zFit').onclick = () => { if (!doc) return; zoomK = null; VG.region = null; $('zAuto').setAttribute('aria-pressed', 'false'); fit(); setZoom(fitK()); viewsUI(); };
+$('zAuto').onclick = () => { if (!doc) return; if ($('zAuto').getAttribute('aria-pressed') === 'true') { $('zFit').click(); return; } autoZoom(); };
+const ZB = {a: null};
+function zboxMode(on) { $('zboxLayer').hidden = !on; $('zBox').setAttribute('aria-pressed', on); $('zboxRect').hidden = true; ZB.a = null; }
+$('zBox').onclick = () => { if (doc) zboxMode($('zboxLayer').hidden); };
+$('zboxLayer').addEventListener('pointerdown', e => { ZB.a = [e.clientX, e.clientY]; $('zboxLayer').setPointerCapture(e.pointerId); });
+$('zboxLayer').addEventListener('pointermove', e => { if (!ZB.a) return; const r = $('zboxRect'); r.hidden = false; r.style.left = Math.min(ZB.a[0], e.clientX) + 'px'; r.style.top = Math.min(ZB.a[1], e.clientY) + 'px'; r.style.width = Math.abs(e.clientX - ZB.a[0]) + 'px'; r.style.height = Math.abs(e.clientY - ZB.a[1]) + 'px'; });
+$('zboxLayer').addEventListener('pointerup', e => {
+  if (!ZB.a) return; const a = ZB.a; zboxMode(false); const pg = doc.pages[page];
+  if (Math.abs(e.clientX - a[0]) < 6 || Math.abs(e.clientY - a[1]) < 6) return;
+  const vr = view.getBoundingClientRect(), k = vr.width / pg.w, X = v => Math.max(0, Math.min(pg.w, (v - vr.left) / k)), Y = v => Math.max(0, Math.min(pg.h, (v - vr.top) / k));
+  const x0 = X(Math.min(a[0], e.clientX)), x1 = X(Math.max(a[0], e.clientX)), y0 = Y(Math.min(a[1], e.clientY)), y1 = Y(Math.max(a[1], e.clientY));
+  if (x1 - x0 < 4 || y1 - y0 < 4) return;
+  $('zAuto').setAttribute('aria-pressed', 'false'); zoomToRegion({x: x0 / pg.w, y: y0 / pg.h, w: (x1 - x0) / pg.w, h: (y1 - y0) / pg.h});
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('zboxLayer').hidden) { e.preventDefault(); zboxMode(false); } }, true);
+scroller.addEventListener('scroll', () => syncViews());
 scroller.addEventListener('wheel', e => {   // Ctrl/⌘ + wheel or trackpad pinch
   if (!doc || !(e.ctrlKey || e.metaKey)) return;
   e.preventDefault();
@@ -4678,7 +4764,7 @@ function openBuffer(buf, name) {
     try {
       const pages = TC.load(buf);
       obj = null; objDrag = null; objUI();
-      doc = {name, pages, steps: pages.map(() => [])}; ORIG = new WeakSet(pages); viewMax = false; page = 0; zoomK = null; hist = []; fut = []; dirty = false; resetAdj(); setCrop(false);
+      doc = {name, pages, steps: pages.map(() => [])}; ORIG = new WeakSet(pages); viewMax = false; page = 0; VG.region = null; $('zAuto').setAttribute('aria-pressed', 'false'); zoomK = null; hist = []; fut = []; dirty = false; resetAdj(); setCrop(false);
       msg('ok', `Opened ${name}.`);
     } catch (e) { msg('warn', `Couldn't open ${name}: ${e.message || e}. Is it a TIFF file?`); }
     busy(false); if (doc) render();
