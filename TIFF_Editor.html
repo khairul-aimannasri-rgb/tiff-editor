@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241014; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241023; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -401,7 +401,8 @@ button,input,select{font:inherit;color:inherit}
     <div class="sl"><label for="lTiePos">Distance from the body</label><output id="lTiePosO">30%</output><input type="range" id="lTiePos" min="3" max="90" value="30"></div>
     <div class="sl"><label for="lTieThick">Bar thickness</label><output id="lTieThickO">auto</output><input type="range" id="lTieThick" min="0" max="40" value="0"></div>
   </div>
-  <div id="lXShuffle" hidden><div class="sl"><label for="lXBright">Brightness</label><output id="lXBrightO">0</output><input type="range" id="lXBright" min="-100" max="100" value="0"></div><button class="btn" id="lShuffle" style="width:100%;margin:0 0 10px">Shuffle positions</button></div>
+  <div id="lXBrightW" hidden><div class="sl"><label for="lXBright">Brightness</label><output id="lXBrightO">0</output><input type="range" id="lXBright" min="-100" max="100" value="0"></div></div>
+  <div id="lXShuffle" hidden><button class="btn" id="lShuffle" style="width:100%;margin:0 0 10px">Shuffle positions</button></div>
   <div id="lBendW">
   <div class="sl"><label for="lPitch">Pitch: bend sideways (tip moves)</label><output id="lPitchO">0 px</output><input type="range" id="lPitch" min="-150" max="150" value="0"></div>
   <label class="chk" style="min-height:32px;margin-top:-6px"><input type="checkbox" id="lRigid"> Move the whole lead instead of bending</label>
@@ -4649,7 +4650,7 @@ function leadParams() {
 function leadUI() {
   const on = !!doc && tool === 'lead'; $('leadW').hidden = !on; if (!on) return;
   document.querySelectorAll('[data-lkp]').forEach(b => b.setAttribute('aria-checked', b.dataset.lkp === leadKind));
-  $('lBendW').hidden = leadKind !== 'bend'; $('lBurrW').hidden = leadKind !== 'burr'; $('lTieW').hidden = leadKind !== 'tiebar'; $('lXShuffle').hidden = leadKind === 'bend' || (leadKind === 'tiebar' && $('lTieStyle').value === 'full');
+  $('lBendW').hidden = leadKind !== 'bend'; $('lBurrW').hidden = leadKind !== 'burr'; $('lTieW').hidden = leadKind !== 'tiebar'; $('lXBrightW').hidden = leadKind === 'bend'; $('lXShuffle').hidden = leadKind === 'bend' || (leadKind === 'tiebar' && $('lTieStyle').value === 'full');
   $('lXBrightO').textContent = (+$('lXBright').value > 0 ? '+' : '') + $('lXBright').value; $('lBurrNO').textContent = $('lBurrN').value; $('lBurrSO').textContent = $('lBurrS').value + ' px'; $('lTiePosO').textContent = $('lTiePos').value + '%'; $('lTieThickO').textContent = +$('lTieThick').value ? $('lTieThick').value + ' px' : 'auto';
   if (leadKind !== 'bend') {
     document.querySelectorAll('[data-lm]').forEach(b => b.setAttribute('aria-checked', b.dataset.lm === leadMode));
