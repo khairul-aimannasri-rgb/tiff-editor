@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612240924; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612240938; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -94,7 +94,7 @@ button,input,select{font:inherit;color:inherit}
 .mstyles button[aria-checked=true]{border-color:var(--acc);color:var(--acc);background:#4fc1c61a}
 #markBtn{position:relative}#markBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
 .mseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px}.mseg button{min-height:34px;font-size:12.5px;padding:2px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}.mseg button[aria-checked=true]{border-color:var(--acc);color:var(--acc);background:#4fc1c61a}
-.leadmenu{width:300px;grid-template-columns:1fr 1fr}
+.leadmenu{width:300px;grid-template-columns:1fr 1fr}.leadmenu button{min-height:62px}
 #leadBtn{position:relative}#leadIcon{display:contents}#leadBtn .car{position:absolute;right:2px;bottom:3px;width:9px;height:9px}
 .shmenu button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;border:1px solid transparent;border-radius:9px;background:none;color:var(--ink);cursor:pointer;font-size:11.5px}
 .shmenu button svg{width:24px;height:24px}
@@ -204,6 +204,8 @@ button,input,select{font:inherit;color:inherit}
       <div class="shmenu leadmenu" id="leadMenu" hidden role="menu">
         <button data-lroi="one" title="Draw around one lead: only that lead is detected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="12" width="10" height="8" rx="1"/><path d="M12 12V5"/><rect x="8.5" y="2.5" width="7" height="11" rx="1" stroke-dasharray="2 1.6" stroke-width="1.4"/></svg><span>Single Lead Editing</span></button>
         <button data-lroi="multi" title="Draw around a row of leads: every lead is detected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 13V7M12 13V7M17 13V7"/><rect x="4.5" y="4" width="15" height="10.5" rx="1" stroke-dasharray="2 1.6" stroke-width="1.4"/></svg><span>Multiple Lead Editing</span></button>
+        <button data-lk="burr" title="Burrs: small slivers of metal sticking out of the leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M8 14V6M16 14V6"/><path d="M16 9l3-1.5-3 3" stroke-width="1.6"/><path d="M8 6l-.8-2.5L8.8 5" stroke-width="1.6"/></svg><span>Lead Burr</span></button>
+        <button data-lk="tiebar" title="Uncut tiebar: metal bar left between the leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 14V5M12 14V5M17 14V5"/><path d="M7 10.5h10" stroke-width="2.6"/></svg><span>Uncut Tiebar</span></button>
       </div>
     </div>
     <div class="shwrap">
@@ -369,18 +371,32 @@ button,input,select{font:inherit;color:inherit}
   <div style="height:18px"></div>
   <div id="leadW" hidden class="piece">
   <h2 style="margin-top:0">Lead defect</h2>
+  <div class="mseg" role="radiogroup" aria-label="Kind of lead defect"><button role="radio" data-lkp="bend" aria-checked="true">Bend &amp; shape</button><button role="radio" data-lkp="burr" aria-checked="false">Lead Burr</button><button role="radio" data-lkp="tiebar" aria-checked="false">Uncut Tiebar</button></div>
   <div class="seg" role="radiogroup" aria-label="Which leads">
     <button role="radio" data-lm="one" aria-checked="false">Single Lead Editing</button><button role="radio" data-lm="multi" aria-checked="true">Multiple Lead Editing</button>
   </div>
   <p class="note" id="leadInfo" style="margin:0 0 10px">Draw a box around ONE lead: start at the package body edge and go past the lead tip, with some background on both sides.</p>
   <div class="row" style="margin-bottom:4px"><button class="btn pri" id="lApply" disabled>Apply (Enter)</button><button class="btn" id="lReset">Reset</button></div>
   <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="lShow" checked> Show detected lead(s)</label>
+  <div id="lBurrW" hidden>
+    <div class="sl"><label for="lBurrN">Burrs per lead</label><output id="lBurrNO">2</output><input type="range" id="lBurrN" min="1" max="8" value="2"></div>
+    <div class="sl"><label for="lBurrS">Burr size</label><output id="lBurrSO">6 px</output><input type="range" id="lBurrS" min="2" max="40" value="6"></div>
+    <label class="fl">Where<select id="lBurrWhere" class="tin"><option value="both">Sides and tips</option><option value="side">Sides of the lead</option><option value="tip">Lead tips</option></select></label>
+  </div>
+  <div id="lTieW" hidden>
+    <label class="fl">Tiebar<select id="lTieStyle" class="tin"><option value="full">Not cut at all (bar between every lead)</option><option value="some">Some gaps not cut</option><option value="stub">Badly cut (leftover stubs)</option></select></label>
+    <div class="sl"><label for="lTiePos">Distance from the body</label><output id="lTiePosO">30%</output><input type="range" id="lTiePos" min="3" max="90" value="30"></div>
+    <div class="sl"><label for="lTieThick">Bar thickness</label><output id="lTieThickO">auto</output><input type="range" id="lTieThick" min="0" max="40" value="0"></div>
+  </div>
+  <div id="lXShuffle" hidden><button class="btn" id="lShuffle" style="width:100%;margin:0 0 10px">Shuffle positions</button></div>
+  <div id="lBendW">
   <div class="sl"><label for="lPitch">Pitch: bend sideways (tip moves)</label><output id="lPitchO">0 px</output><input type="range" id="lPitch" min="-150" max="150" value="0"></div>
   <label class="chk" style="min-height:32px;margin-top:-6px"><input type="checkbox" id="lRigid"> Move the whole lead instead of bending</label>
   <div class="sl"><label for="lLength">Length change</label><output id="lLengthO">0 px</output><input type="range" id="lLength" min="-150" max="150" value="0"></div>
   <div class="sl"><label for="lSkew">Skew: bend angle</label><output id="lSkewO">0°</output><input type="range" id="lSkew" min="-60" max="60" value="0"></div>
   <div class="sl"><label for="lBendAt">Bend point (from the body)</label><output id="lBendAtO">25%</output><input type="range" id="lBendAt" min="0" max="80" value="25"></div>
   <div class="sl"><label for="lWidth">Width change</label><output id="lWidthO">0 px</output><input type="range" id="lWidth" min="-80" max="80" value="0"></div>
+  </div>
   <label class="fl">Package body is on the<select id="lRoot" class="tin"><option value="auto">Auto (where the lead meets the box edge)</option><option value="bottom">Bottom of the box</option><option value="top">Top of the box</option><option value="left">Left of the box</option><option value="right">Right of the box</option></select></label>
   <label class="fl">Lead looks<select id="lPol" class="tin"><option value="auto">Auto</option><option value="bright">Bright on a darker background</option><option value="dark">Dark on a brighter background</option></select></label>
   <div class="sl"><label for="lThr">Detection threshold</label><output id="lThrO">auto</output><input type="range" id="lThr" min="2" max="98" value="50"></div>
@@ -2307,6 +2323,97 @@ function leadInfo(pg, bx, by, bw, bh, P) {
   const r = leadAnalyse(pg, bx, by, bw, bh, P); return {length: r.length, width: Math.round(r.width * 10) / 10, thr: r.t, polarity: r.polarity, root: r.root, A: r.A, bx, by, bw, bh};
 }
 
+// ---------- lead burr and uncut tiebar: added metal on the leads ----------
+// leadParts: every lead in a box with its true outline (not the padded boxes leadDetect gives the bender)
+function leadParts(pg, bx, by, bw, bh, P = {}) {
+  bx = Math.max(0, Math.round(bx)); by = Math.max(0, Math.round(by)); bw = Math.min(pg.w - bx, Math.round(bw)); bh = Math.min(pg.h - by, Math.round(bh));
+  if (bw < 6 || bh < 6) return null;
+  const r = leadAnalyse(pg, bx, by, bw, bh, {...P, rootChoices: P.root && P.root !== 'auto' ? null : (bw >= bh ? ['top', 'bottom'] : ['left', 'right'])});
+  const A = r.A, vertical = r.root === 'top' || r.root === 'bottom', nC = vertical ? bw : bh, nL = vertical ? bh : bw;
+  const at = (c, l) => vertical ? A[l * bw + c] : A[c * bw + l];
+  const prof = new Float32Array(nC); for (let c = 0; c < nC; c++) { let k = 0; for (let l = 0; l < nL; l++) if (at(c, l) > .5) k++; prof[c] = k / nL; }
+  const peak = Math.max(...prof), segs = [];
+  if (peak >= .05) { let c = 0; while (c < nC) { if (prof[c] < peak * .35) { c++; continue; } let e = c; while (e < nC && prof[e] >= peak * .35) e++; segs.push([c, e]); c = e; } }
+  for (let k = segs.length - 2; k >= 0; k--) if (segs[k + 1][0] - segs[k][1] <= 2) { segs[k][1] = segs[k + 1][1]; segs.splice(k + 1, 1); }
+  const leads = [];
+  for (const [c0, c1] of segs) {
+    if (c1 - c0 < 3) continue;
+    let l0 = -1, l1 = -1; for (let l = 0; l < nL; l++) { let k = 0; for (let c = c0; c < c1; c++) if (at(c, l) > .5) k++; if (k >= (c1 - c0) * .5) { if (l0 < 0) l0 = l; l1 = l; } }
+    if (l0 < 0 || l1 - l0 < 3) continue;
+    leads.push(vertical ? {c0, c1, l0, l1: l1 + 1, x: bx + c0, y: by + l0, w: c1 - c0, h: l1 + 1 - l0} : {c0, c1, l0, l1: l1 + 1, x: bx + l0, y: by + c0, w: l1 + 1 - l0, h: c1 - c0});
+  }
+  let sm = 0, nm = 0, sb = 0, nb = 0;
+  for (let i = 0; i < A.length; i++) { const v = leadLum(pg, bx + i % bw, by + ((i / bw) | 0)); if (A[i] > .8) { sm += v; nm++; } else if (A[i] < .2) { sb += v; nb++; } }
+  return {bx, by, bw, bh, A, root: r.root, polarity: r.polarity, thr: r.t, vertical, leads, metal: nm ? sm / nm : .8, bg: nb ? sb / nb : .2};
+}
+// P.kind 'burr': amount (burrs per lead), size (px), where ('side' | 'tip' | 'both'), seed
+// P.kind 'tiebar': style ('full' | 'some' | 'stub'), pos (% of the lead length from the body), thick (px, 0 = auto), seed
+// P.only: use just the lead nearest the box centre
+function leadExtra(pg, bx, by, bw, bh, P) {
+  const D = leadParts(pg, bx, by, bw, bh, P); if (!D || !D.leads.length) return pg;
+  let leads = D.leads;
+  if (P.only) { const cx = D.bw / 2, cy = D.bh / 2; leads = [leads.reduce((a, q) => Math.hypot(q.x - D.bx + q.w / 2 - cx, q.y - D.by + q.h / 2 - cy) < Math.hypot(a.x - D.bx + a.w / 2 - cx, a.y - D.by + a.h / 2 - cy) ? q : a)]; }
+  const {w, h, ch, max, kind} = pg, cc = pg.alpha ? ch - 1 : ch, out = new pg.data.constructor(pg.data);
+  const rnd = seeded(((P.seed || 1) * 2654435761) ^ (D.bw * 977) ^ D.bh), W = new Float32Array(w * h), TV = new Float32Array(w * h);
+  const towardTip = D.root === 'top' || D.root === 'left' ? 1 : -1;   // along-lead direction from the body to the tip
+  // page point from (cross, along) lead coordinates
+  const P2 = (c, l) => D.vertical ? [D.bx + c, D.by + l] : [D.bx + l, D.by + c];
+  const metal = D.metal * max, bgv = D.bg * max, bright = D.polarity !== 'dark';
+  const paint = (poly, val) => {   // soft-edged filled polygon (page coords) into W / TV
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    for (let y = Math.max(0, Math.floor(y0) - 1); y <= Math.min(h - 1, Math.ceil(y1) + 1); y++) for (let x = Math.max(0, Math.floor(x0) - 1); x <= Math.min(w - 1, Math.ceil(x1) + 1); x++) {
+      const px = x + .5, py = y + .5; let inside = false, dmin = 1e9;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];
+        if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+        const vx = xj - xi, vy = yj - yi, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((px - xi) * vx + (py - yi) * vy) / L2)); dmin = Math.min(dmin, Math.hypot(px - xi - t * vx, py - yi - t * vy)); }
+      const wgt = inside ? Math.min(1, .5 + dmin) : Math.max(0, .5 - dmin); const i = y * w + x;
+      if (wgt > W[i]) { W[i] = wgt; TV[i] = typeof val === 'function' ? val(px, py) : val; }
+    }
+  };
+  if (P.kind === 'burr') {
+    const n = Math.max(1, Math.round(P.amount ?? 2)), sz = Math.max(1.5, P.size ?? 6), where = P.where || 'both';
+    for (const q of leads) {
+      const len = q.l1 - q.l0, wid = q.c1 - q.c0, rootL = towardTip > 0 ? q.l0 : q.l1, tipL = towardTip > 0 ? q.l1 : q.l0;
+      for (let k = 0; k < n; k++) {
+        const tipBurr = where === 'tip' || (where === 'both' && rnd() < .35);
+        const L = sz * (.6 + rnd() * .7), B = Math.max(1.2, sz * (.25 + rnd() * .35)), jag = () => (rnd() - .5) * B * .6;
+        let poly;
+        if (tipBurr) {   // a sliver sticking out past the cut end of the lead
+          const c = q.c0 + wid * (.15 + rnd() * .7), l = tipL - towardTip * .5, dir = towardTip, lean = (rnd() - .5) * L * .8;
+          poly = [[c - B / 2, l], [c + B / 2, l], [c + lean + jag(), l + dir * L], [c + lean * .5 - B * .2, l + dir * L * .6]].map(([cc2, ll]) => P2(cc2, ll));
+        } else {   // a flake on one side of the lead, away from the body
+          const side = rnd() < .5 ? -1 : 1, l = rootL + towardTip * len * (.25 + rnd() * .7), c = side < 0 ? q.c0 + .5 : q.c1 - .5, lean = (rnd() - .5) * L * .9;
+          poly = [[c, l - B / 2], [c, l + B / 2], [c + side * L * .55, l + B * .25 + jag()], [c + side * L, l + lean * .3], [c + side * L * .5, l - B * .3 + jag()]].map(([cc2, ll]) => P2(cc2, ll));
+        }
+        const v = metal * (.88 + rnd() * .16); paint(poly, v);
+      }
+    }
+  } else if (P.kind === 'tiebar') {
+    const sorted = [...leads].sort((a, b) => a.c0 - b.c0); if (sorted.length < 2 && P.style !== 'stub') return pg;
+    const avgW = sorted.reduce((s2, q) => s2 + (q.c1 - q.c0), 0) / sorted.length, th = P.thick > 0 ? P.thick : Math.max(2, Math.round(avgW * .45));
+    const avgLen = sorted.reduce((s2, q) => s2 + (q.l1 - q.l0), 0) / sorted.length, rootL = towardTip > 0 ? Math.min(...sorted.map(q => q.l0)) : Math.max(...sorted.map(q => q.l1));
+    const lc = rootL + towardTip * avgLen * Math.max(.03, Math.min(.95, (P.pos ?? 30) / 100)), l0 = lc - th / 2, l1 = lc + th / 2;
+    const shade = (px, py) => { const along = D.vertical ? py - D.by : px - D.bx, f = Math.abs(along - lc) / (th / 2 + .01); return metal * (1.02 - .22 * f * f); };   // rounded bar: brighter along the middle
+    for (let k = 0; k < sorted.length - 1; k++) {
+      const a = sorted[k], b = sorted[k + 1], g0 = a.c1 - 1, g1 = b.c0 + 1, gap = g1 - g0;
+      if (P.style === 'some' && rnd() < .5) continue;
+      if (P.style === 'stub') {   // rough leftovers on both sides after a poor trim
+        const s1 = gap * (.15 + rnd() * .2), s2 = gap * (.15 + rnd() * .2);
+        paint([[g0, l0], [g0 + s1, l0 + rnd() * th * .3], [g0 + s1 * .8, l1 - rnd() * th * .3], [g0, l1]].map(([c, l]) => P2(c, l)), shade);
+        paint([[g1, l0], [g1 - s2, l0 + rnd() * th * .3], [g1 - s2 * .8, l1 - rnd() * th * .3], [g1, l1]].map(([c, l]) => P2(c, l)), shade);
+      } else paint([[g0, l0 + (rnd() - .5) * .6], [g1, l0 + (rnd() - .5) * .6], [g1, l1 + (rnd() - .5) * .6], [g0, l1 + (rnd() - .5) * .6]].map(([c, l]) => P2(c, l)), shade);
+    }
+  }
+  // grain like the lead metal, then blend into the image
+  let ns = 0, nd = 0; for (const q of leads) for (let y = q.y + 1; y < q.y + q.h - 1; y += 2) for (let x = q.x + 1; x < q.x + q.w - 1; x += 2) {
+    const v = leadLum(pg, x, y) * max, m = (leadLum(pg, x - 1, y) + leadLum(pg, x + 1, y) + leadLum(pg, x, y - 1) + leadLum(pg, x, y + 1)) / 4 * max; ns += (v - m) ** 2; nd++; }
+  const sigma = Math.min(max * .08, nd ? Math.sqrt(ns / nd) * .8 : 0), rg = seeded((P.seed || 1) * 7919 + D.bx);
+  for (let i = 0; i < w * h; i++) { const a = W[i]; if (a <= .01) continue; const o = i * ch, t = Math.max(0, Math.min(max, TV[i] + gaussOf(rg) * sigma));
+    for (let c = 0; c < cc; c++) { let v = out[o + c] + (t - out[o + c]) * a; v = Math.max(0, Math.min(max, Math.round(v))); out[o + c] = kind === 'bilevel' ? (v >= max / 2 ? max : 0) : v; } }
+  return {...pg, data: out};
+}
+function leadPartsInfo(pg, bx, by, bw, bh, P) { const D = leadParts(pg, bx, by, bw, bh, P); return D && {root: D.root, polarity: D.polarity, thr: D.thr, leads: D.leads.map(({x, y, w, h}) => ({x, y, w, h})), metal: D.metal, bg: D.bg}; }
+
 // ---------- mark defects (laser marking / printed text on the package) ----------
 //   find the mark pixels in a box, build a clean surface plate under them, then: break, add, shift, change contrast or remove
 function markAnalyse(pg, bx, by, bw, bh, P = {}) {
@@ -2737,7 +2844,7 @@ async function save(pages, opts = {}) {
   return {bytes: out, warnings: [...new Set(warnings)]};
 }
 
-const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, adaptClip, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
+const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, adaptClip, leadExtra, leadPartsInfo, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TiffCore = api;
 })(typeof self !== 'undefined' ? self : globalThis);
 
@@ -2990,6 +3097,10 @@ function applyStep(p, st) {
     const m = st.mask ? (st.mw === w && st.mh === h ? st.mask : resizeMask(st.mask, st.mw, st.mh, w, h)) : new Uint8Array(w * h).fill(255);
     return TC.paint(p, m, x, y, w, h, [255, 255, 255], 1, true);
   }
+  if (st.op === 'leadx') {
+    const k = p.w / (st.refW || p.w), P = {...st.P, size: st.P.size * k, thick: (st.P.thick || 0) * k};
+    return TC.leadExtra(p, st.fx * p.w, st.fy * p.h, st.fw * p.w, st.fh * p.h, P);
+  }
   if (st.op === 'leads') {
     const k = p.w / (st.refW || p.w), P = {...st.P, pitch: st.P.pitch * k, length: st.P.length * k, width: st.P.width * k};
     return TC.leadWarpMulti(p, st.boxes.map(b => ({x: b.fx * p.w, y: b.fy * p.h, w: b.fw * p.w, h: b.fh * p.h})), P);
@@ -3021,6 +3132,7 @@ function stepLabel(st) {
   if (st.op === 'mark') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), at = ` at ${pc(st.fx)}, ${pc(st.fy)}`;
     return {broken: `Broken Mark: ${q.amount} gaps of ${Math.round(q.size)} px`, extra: `Extra Mark: ${q.amount} × ${Math.round(q.size)} px`, shift: `Shift Mark ${sg(q.dx)}, ${sg(q.dy)} px${q.angle ? ', ' + sg(q.angle) + '°' : ''}`,
       scratch: `Scratch Mark: ${q.tone === 'dark' ? 'dark' : 'white'} ${SCR_NAMES[q.style] || q.style}, ${Math.round(q.sWidth)} px at ${sg(q.sAngle)}°`, contrast: `Contrast Mark ${sg(q.contrast)}%`, missing: `Missing Mark${q.strength < 100 ? ' (' + q.strength + '%)' : ''}`}[q.mode] + at; }
+  if (st.op === 'leadx') { const q = st.P; return q.kind === 'burr' ? `Lead burr: ${q.amount} per lead, ${Math.round(q.size)} px${q.only ? ' (one lead)' : ''} at ${pc(st.fx)}, ${pc(st.fy)}` : `Uncut tiebar (${{full: 'not cut', some: 'some gaps', stub: 'leftover stubs'}[q.style]}) at ${q.pos}% from the body, at ${pc(st.fx)}, ${pc(st.fy)}`; }
   if (st.op === 'lead' || st.op === 'leads') { const q = st.P, sg = v => (v > 0 ? '+' : '') + Math.round(v), parts = [];
     if (q.pitch) parts.push(q.rigid ? `pitch shift ${sg(q.pitch)} px` : `pitch bend ${sg(q.pitch)} px`); if (q.length) parts.push(`length ${sg(q.length)} px`); if (q.skew) parts.push(`skew ${sg(q.skew)}° at ${Math.round((q.bendAt ?? .25) * 100)}%`); if (q.width) parts.push(`width ${sg(q.width)} px`);
     return st.op === 'leads' ? `Lead defect on ${st.boxes.length} leads at ${pc(st.boxes[0].fx)}, ${pc(st.boxes[0].fy)}: ${parts.join(', ') || 'no change'}` : `Lead defect at ${pc(st.fx)}, ${pc(st.fy)}: ${parts.join(', ') || 'no change'}`; }
@@ -3140,6 +3252,8 @@ $('pszBtn').addEventListener('click', e => { e.stopPropagation(); togglePsz(); }
 $('pszPop').addEventListener('click', e => e.stopPropagation());
 document.addEventListener('click', () => { if (!$('pszPop').hidden) togglePsz(false); });
 ['psize', 'pop'].forEach(id => $(id).addEventListener('input', pszLabel));
+let leadKind = 'bend'; try { leadKind = localStorage.getItem('tiffEditorLeadKind') || 'bend'; } catch (e) {}
+function setLeadKind(k2) { leadKind = k2; try { localStorage.setItem('tiffEditorLeadKind', k2); } catch (e) {} if (lead) { lead.seed = lead.seed || 1; updateLead(); } leadUI(); }
 function setLeadMode(m) {
   leadMode = m; try { localStorage.setItem('tiffEditorLeadMode', m); } catch (e) {}
   document.querySelectorAll('[data-lroi]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lroi === m));
@@ -3147,7 +3261,7 @@ function setLeadMode(m) {
 }
 function toggleLeadMenu(open) { const o = open ?? $('leadMenu').hidden; $('leadMenu').hidden = !o; $('leadBtn').setAttribute('aria-expanded', o); }
 $('leadBtn').addEventListener('click', e => { e.stopPropagation(); toggleLeadMenu(); });
-$('leadMenu').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-lroi]'); if (!b) return; toggleLeadMenu(false); setLeadMode(b.dataset.lroi); if (tool !== 'lead') setTool('lead'); });
+$('leadMenu').addEventListener('click', e => { e.stopPropagation(); const bk = e.target.closest('[data-lk]'); if (bk) { toggleLeadMenu(false); if (bk.dataset.lk === 'tiebar' && leadMode !== 'multi') setLeadMode('multi'); setLeadKind(bk.dataset.lk); if (tool !== 'lead') setTool('lead'); return; } const b = e.target.closest('[data-lroi]'); if (!b) return; toggleLeadMenu(false); if (leadKind !== 'bend') setLeadKind('bend'); setLeadMode(b.dataset.lroi); if (tool !== 'lead') setTool('lead'); });
 document.addEventListener('click', () => { if (!$('leadMenu').hidden) toggleLeadMenu(false); });
 function togglePalette(open) { const o = open ?? $('ppop').hidden; $('ppop').hidden = !o; $('pchip').setAttribute('aria-expanded', o); }
 $('pchip').addEventListener('click', e => { e.stopPropagation(); togglePsz(false); togglePalette(); });
@@ -4388,6 +4502,20 @@ function leadParams() {
 }
 function leadUI() {
   const on = !!doc && tool === 'lead'; $('leadW').hidden = !on; if (!on) return;
+  document.querySelectorAll('[data-lkp]').forEach(b => b.setAttribute('aria-checked', b.dataset.lkp === leadKind));
+  $('lBendW').hidden = leadKind !== 'bend'; $('lBurrW').hidden = leadKind !== 'burr'; $('lTieW').hidden = leadKind !== 'tiebar'; $('lXShuffle').hidden = leadKind === 'bend' || (leadKind === 'tiebar' && $('lTieStyle').value === 'full');
+  $('lBurrNO').textContent = $('lBurrN').value; $('lBurrSO').textContent = $('lBurrS').value + ' px'; $('lTiePosO').textContent = $('lTiePos').value + '%'; $('lTieThickO').textContent = +$('lTieThick').value ? $('lTieThick').value + ' px' : 'auto';
+  if (leadKind !== 'bend') {
+    document.querySelectorAll('[data-lm]').forEach(b => b.setAttribute('aria-checked', b.dataset.lm === leadMode));
+    const name = leadKind === 'burr' ? 'Lead Burr' : 'Uncut Tiebar', ls = lead && lead.parts ? lead.parts.leads : [], n = ls.length;
+    $('lApply').disabled = !(lead && lead.prev);
+    if (!lead) { $('leadInfo').textContent = leadKind === 'burr' ? `${name}: draw a box around the lead${leadMode === 'one' ? '' : 's'} (from the package body edge past the tips). Burrs are added to ${leadMode === 'one' ? 'the lead nearest the box centre' : 'every lead found'}.` : `${name}: draw a box around a row of leads, from the package body edge past the tips. The bar is added between neighbouring leads.`; return; }
+    if (!n) { $('leadInfo').textContent = 'No leads found in the box. Draw it again from the body edge past the tips, or set “Lead looks” and the threshold.'; return; }
+    if (leadKind === 'tiebar' && n < 2 && $('lTieStyle').value !== 'stub') { $('leadInfo').textContent = 'Only one lead found: an uncut tiebar needs at least two neighbouring leads in the box.'; return; }
+    $('leadInfo').textContent = `Found ${n} ${lead.parts.polarity} lead${n > 1 ? 's' : ''} (body at the ${lead.parts.root}). ` + (leadKind === 'burr' ? 'Use Shuffle for other burr positions.' : 'Move the bar with “Distance from the body”.') + ' Press Enter to apply.';
+    if (!lead.manualThr) { $('lThr').value = Math.round(lead.parts.thr * 100); $('lThrO').textContent = 'auto (' + Math.round(lead.parts.thr * 100) + ')'; } else $('lThrO').textContent = $('lThr').value;
+    return;
+  }
   [['lPitch', ' px'], ['lLength', ' px'], ['lSkew', '°'], ['lWidth', ' px']].forEach(([id, u]) => $(id + 'O').textContent = (+$(id).value > 0 ? '+' : '') + $(id).value + u);
   $('lBendAtO').textContent = $('lBendAt').value + '%';
   document.querySelectorAll('[data-lm]').forEach(b => b.setAttribute('aria-checked', b.dataset.lm === leadMode));
@@ -4407,11 +4535,27 @@ function leadUI() {
   $('leadInfo').textContent = `Found a ${i.polarity} lead, ${i.length} px long and ${Math.round(i.width)} px wide (body at the ${side}).` + (lead.nInBox > 1 ? ` The box touches ${lead.nInBox} leads, so only the one nearest its centre (outlined) is used.` : '') + ' Move the sliders, then press Enter.';
   if (!lead.manualThr) { $('lThr').value = Math.round(i.thr * 100); $('lThrO').textContent = 'auto (' + Math.round(i.thr * 100) + ')'; } else $('lThrO').textContent = $('lThr').value;
 }
+function leadXParams() {
+  return {root: $('lRoot').value, polarity: $('lPol').value, thr: lead && lead.manualThr ? +$('lThr').value / 100 : null, kind: leadKind, only: leadMode === 'one', seed: lead ? lead.seed || 1 : 1,
+    amount: +$('lBurrN').value, size: +$('lBurrS').value, where: $('lBurrWhere').value, style: $('lTieStyle').value, pos: +$('lTiePos').value, thick: +$('lTieThick').value};
+}
 function updateLead() {   // re-detect the lead and rebuild the preview (on a small crop, so it is quick)
   cancelAnimationFrame(leadRaf);
   leadRaf = requestAnimationFrame(() => {
     if (!lead) return;
     const pg = doc.pages[page], b = lead.box;
+    if (leadKind !== 'bend') {   // burr / tiebar: add metal to the leads found in the box
+      const P = leadXParams(); lead.det = null; lead.info = null; lead.mask = null; lead.sub = null;
+      lead.parts = TC.leadPartsInfo(pg, b.x, b.y, b.w, b.h, P);
+      const ls = lead.parts ? lead.parts.leads : [];
+      if (ls.length && (leadKind === 'burr' || ls.length > 1 || P.style === 'stub')) {
+        const m = Math.ceil(P.size * 2 + 12), x0 = Math.max(0, b.x - m), y0 = Math.max(0, b.y - m), x1 = Math.min(pg.w, b.x + b.w + m), y1 = Math.min(pg.h, b.y + b.h + m);
+        const sub = TC.crop(pg, x0, y0, x1 - x0, y1 - y0), wp = TC.leadExtra(sub, b.x - x0, b.y - y0, b.w, b.h, P);
+        const cv = document.createElement('canvas'); cv.width = wp.w; cv.height = wp.h; cv.getContext('2d').putImageData(new ImageData(TC.toRGBA(wp), wp.w, wp.h), 0, 0);
+        lead.prev = {canvas: cv, x: x0, y: y0, w: wp.w, h: wp.h};
+      } else lead.prev = null;
+      leadUI(); drawOv(); return;
+    }
     if (leadMode === 'multi') {
       const P0 = {root: $('lRoot').value, polarity: $('lPol').value, thr: lead.manualThr ? +$('lThr').value / 100 : null};
       lead.det = TC.leadDetect(pg, b.x, b.y, b.w, b.h, P0); lead.info = null; lead.mask = null;
@@ -4458,6 +4602,7 @@ function drawLead(k) {
   if (lead && lead.prev) { octx.imageSmoothingEnabled = false; octx.drawImage(lead.prev.canvas, lead.prev.x, lead.prev.y); }
   if (lead && lead.mask && $('lShow').checked && !(LP().pitch || LP().length || LP().skew || LP().width)) octx.drawImage(lead.mask, lead.info.bx, lead.info.by);
   if (lead && !lead.det && lead.sub && $('lShow').checked && lead.nInBox > 1) { octx.lineWidth = 1.5 * r / k; octx.strokeStyle = '#4fc1c6'; octx.strokeRect(lead.sub.x + 1, lead.sub.y + 1, lead.sub.w - 2, lead.sub.h - 2); }
+  if (lead && lead.parts && leadKind !== 'bend' && $('lShow').checked) { octx.lineWidth = 1.2 * r / k; octx.strokeStyle = '#4fc1c6aa'; for (const q of lead.parts.leads) octx.strokeRect(q.x - .5, q.y - .5, q.w + 1, q.h + 1); }
   if (lead && lead.det && $('lShow').checked) {   // each detected lead: thin outline and its number
     octx.lineWidth = 1.2 * r / k; octx.strokeStyle = '#4fc1c6'; octx.fillStyle = '#4fc1c6'; octx.font = `bold ${13 * r / k}px sans-serif`; octx.textBaseline = 'top';
     lead.det.leads.forEach((q, i) => { octx.strokeRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2); octx.fillText(String(i + 1), q.x + 4 * r / k, q.y + 3 * r / k); });
@@ -4474,6 +4619,13 @@ function drawLead(k) {
   octx.restore();
 }
 function applyLead() {
+  if (leadKind !== 'bend') {
+    if (!lead || !lead.prev) return;
+    const pg = doc.pages[page], b = lead.box, P = leadXParams(), n = lead.parts.leads.length;
+    const st = {op: 'leadx', fx: b.x / pg.w, fy: b.y / pg.h, fw: b.w / pg.w, fh: b.h / pg.h, refW: pg.w, P};
+    lead = null; edit(st, {only: true}); leadUI();
+    return msg('ok', `${P.kind === 'burr' ? 'Lead burr' : 'Uncut tiebar'} applied${P.only ? '' : ` on ${n} leads`}. Draw another box to continue, or Undo to take it back.`);
+  }
   if (lead && lead.det) {
     const pg = doc.pages[page], P = leadParams(), ls = lead.det.leads;
     if (!ls.length) return;
@@ -4491,9 +4643,14 @@ function applyLead() {
   edit(st, {only: true}); leadUI();
   msg('ok', 'Lead defect applied. Draw a box around another lead to continue, or Undo to take it back.');
 }
+document.querySelectorAll('[data-lkp]').forEach(b => b.addEventListener('click', () => setLeadKind(b.dataset.lkp)));
+['lBurrN', 'lBurrS', 'lTiePos', 'lTieThick'].forEach(id => $(id).addEventListener('input', () => { leadUI(); if (lead) updateLead(); }));
+['lBurrWhere', 'lTieStyle'].forEach(id => $(id).addEventListener('change', () => { leadUI(); if (lead) updateLead(); }));
+$('lShuffle').onclick = () => { if (!lead) return; lead.seed = (lead.seed || 1) + 1; updateLead(); };
 function clearLeadSettings() {   // every lead setting back to its default
   ['lPitch', 'lLength', 'lSkew', 'lWidth'].forEach(id => $(id).value = 0);
   $('lBendAt').value = 25; $('lRigid').checked = false; $('lRoot').value = 'auto'; $('lPol').value = 'auto'; $('lThr').value = 50;
+  $('lBurrN').value = 2; $('lBurrS').value = 6; $('lBurrWhere').value = 'both'; $('lTieStyle').value = 'full'; $('lTiePos').value = 30; $('lTieThick').value = 0;
 }
 function resetLead() { clearLeadSettings(); if (lead) { lead.manualThr = false; lead.det = null; lead.info = null; lead.sub = null; updateLead(); } leadUI(); }
 document.querySelectorAll('[data-lp]').forEach(btn => btn.addEventListener('click', () => {
