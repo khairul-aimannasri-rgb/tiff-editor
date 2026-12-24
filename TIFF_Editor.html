@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241210; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241218; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -312,7 +312,7 @@ button,input,select{font:inherit;color:inherit}
 .rec li:first-child{border-top:0}
 .rec li::before{content:counter(r);color:var(--mute);font-variant-numeric:tabular-nums}
 .rec li.empty{display:block;color:var(--mute)}.rec li.empty::before{content:none}
-.stdb{display:grid;gap:8px}.stdb .btn{justify-content:center}
+.stdb{display:grid;gap:8px}.stdb .btn{justify-content:center}.sfold{margin:8px 0 0}.sfold>summary{min-height:36px;padding:6px 12px}.sfold>summary h2{font-size:13.5px;margin:0}
 .prog{margin-top:10px;font-size:13px;color:var(--mute)}.prog .bar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden;margin-bottom:6px}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .fl{display:block;font-size:13px;color:var(--mute)}.fl .tin{color:var(--ink);margin-top:2px}
 .objbar{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--crop);background:#f7e46314}.objbar p{margin:0 0 8px;font-size:13.5px}
@@ -376,9 +376,14 @@ button,input,select{font:inherit;color:inherit}
   <ol class="rec" id="rec"></ol>
   <div class="stdb">
     <button class="btn pri" id="toPages">Apply to other pages</button>
-    <button class="btn" id="toFiles">Apply to other .tif files…</button>
-    <button class="btn" id="recClear">Clear list</button>
   </div>
+  <details class="fold sfold" id="stdMore">
+    <summary><h2>More options</h2></summary>
+    <div class="stdb fbody">
+      <button class="btn" id="toFiles">Apply to other .tif files…</button>
+      <button class="btn" id="recClear">Clear list</button>
+    </div>
+  </details>
   <input type="file" id="batchIn" accept=".tif,.tiff,image/tiff" multiple hidden>
   <div class="prog" id="prog" hidden><div class="bar"><i id="progBar"></i></div><span id="progT"></span></div>
   <label class="chk" id="allWrap" hidden><input type="checkbox" id="allPages"> Apply edits to all pages</label>
