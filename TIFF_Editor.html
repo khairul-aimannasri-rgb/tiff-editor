@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241144; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241210; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -316,6 +316,7 @@ button,input,select{font:inherit;color:inherit}
 .prog{margin-top:10px;font-size:13px;color:var(--mute)}.prog .bar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden;margin-bottom:6px}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .fl{display:block;font-size:13px;color:var(--mute)}.fl .tin{color:var(--ink);margin-top:2px}
 .objbar{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--crop);background:#f7e46314}.objbar p{margin:0 0 8px;font-size:13.5px}
+.objbar.intop{display:flex;flex-direction:column-reverse;gap:6px;margin:0 0 12px;padding:0;border:0;background:none}.objbar.intop p{font-size:12px;color:var(--mute);margin:0}
 .modal{position:fixed;inset:0;z-index:20;background:#05091dcc;display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
 .savebox{width:min(520px,100%)}.saverow{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}
@@ -384,12 +385,12 @@ button,input,select{font:inherit;color:inherit}
   <div style="height:18px"></div>
   <div id="leadW" hidden class="piece">
   <h2 style="margin-top:0">Lead defect</h2>
+  <div class="row" style="margin-bottom:10px"><button class="btn pri" id="lApply" disabled>Apply (Enter)</button><button class="btn" id="lReset">Reset</button></div>
   <div class="mseg" role="radiogroup" aria-label="Kind of lead defect"><button role="radio" data-lkp="bend" aria-checked="true">Bend &amp; shape</button><button role="radio" data-lkp="burr" aria-checked="false">Lead Burr</button><button role="radio" data-lkp="tiebar" aria-checked="false">Uncut Tiebar</button></div>
   <div class="seg" role="radiogroup" aria-label="Which leads">
     <button role="radio" data-lm="one" aria-checked="false">Single Lead Editing</button><button role="radio" data-lm="multi" aria-checked="true">Multiple Lead Editing</button>
   </div>
   <p class="note" id="leadInfo" style="margin:0 0 10px">Draw a box around ONE lead: start at the package body edge and go past the lead tip, with some background on both sides.</p>
-  <div class="row" style="margin-bottom:4px"><button class="btn pri" id="lApply" disabled>Apply (Enter)</button><button class="btn" id="lReset">Reset</button></div>
   <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="lShow" checked> Show detected lead(s)</label>
   <div id="lBurrW" hidden>
     <div class="sl"><label for="lBurrN">Burrs per lead</label><output id="lBurrNO">2</output><input type="range" id="lBurrN" min="1" max="8" value="2"></div>
@@ -418,9 +419,9 @@ button,input,select{font:inherit;color:inherit}
   </div>
   <div id="markW" hidden class="piece">
   <h2 style="margin-top:0">Mark defect</h2>
+  <div class="row" style="margin-bottom:10px"><button class="btn pri" id="mApply" disabled>Apply (Enter)</button><button class="btn" id="mReset">Reset</button></div>
   <div class="mseg" role="radiogroup" aria-label="Kind of mark defect"><button role="radio" data-mk="broken" aria-checked="false">Broken Mark</button><button role="radio" data-mk="extra" aria-checked="false">Extra Mark</button><button role="radio" data-mk="shift" aria-checked="false">Shift Mark</button><button role="radio" data-mk="contrast" aria-checked="false">Contrast Mark</button><button role="radio" data-mk="missing" aria-checked="false">Missing Mark</button><button role="radio" data-mk="scratch" aria-checked="false">Scratch Mark</button></div>
   <p class="note" id="markInfo" style="margin:0 0 10px">Draw a box around the marking (text, logo or dot) on the package.</p>
-  <div class="row" style="margin-bottom:4px"><button class="btn pri" id="mApply" disabled>Apply (Enter)</button><button class="btn" id="mReset">Reset</button></div>
   <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="mShow" checked> Show detected marks</label>
   <div data-mfor="broken">
     <div class="sl"><label for="mBreaks">Number of gaps</label><output id="mBreaksO">4</output><input type="range" id="mBreaks" min="1" max="40" value="4"></div>
@@ -452,7 +453,8 @@ button,input,select{font:inherit;color:inherit}
   <div class="sl"><label for="mThr">Detection threshold</label><output id="mThrO">auto</output><input type="range" id="mThr" min="2" max="98" value="50"></div>
   </div>
   <div id="pieceW" hidden class="piece">
-  <h2 style="margin-top:0">Piece settings</h2>
+  <h2 style="margin-top:0" id="pieceTitle">Defect settings</h2>
+  <div id="pieceTop"></div>
   <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="pAdapt"> <span>Match the surface<br><small style="color:var(--mute)">Adjusts brightness, contrast and grain to the spot you place it</small></span></label>
   <label class="fl">Blend mode<select id="pBlend" class="tin">
     <option value="normal">Normal</option><option value="darken">Darken (dark defects, cracks)</option><option value="multiply">Multiply (dark, keeps texture)</option>
@@ -482,6 +484,7 @@ button,input,select{font:inherit;color:inherit}
   </div>
   <p class="note" id="phint" style="margin-bottom:0">Pick a tool in the toolbar, then draw on the image.</p>
   </div>
+  <div id="objHome"></div>
   <div class="objbar" id="objBar" hidden>
     <p><b id="objName">Shape</b> <span id="objHelp">is still editable: drag the handles to resize it, drag inside to move it, or change colour, size and text above.</span></p>
     <div class="row"><button class="btn pri" id="objApply">Apply (Enter)</button><button class="btn" id="objCancel">Delete (Esc)</button></div>
@@ -3688,7 +3691,10 @@ function syncObj() {   // panel controls edit the selected shape or text
   if (obj.tool === 'text') { obj.text = $('ptext').value; obj.fam = $('pfont').value; obj.bold = $('pbold').checked; }
   drawOv();
 }
-function objUI() { if (typeof pieceUI === 'function') pieceUI(); $('objBar').hidden = !obj; if (obj) { $('objName').textContent = NAMES[obj.tool]; $('objHelp').textContent = obj.tool === 'image' ? 'is still floating: drag inside to move it, drag a corner to resize it (Shift for free resize), or use the arrow keys. Piece settings above blend it in.' : obj.tool === 'text' ? 'is still editable: type to change it, drag a corner to resize, drag inside to move, or change colour and font above.' : 'is still editable: drag the handles to resize it, drag inside to move it, or change colour and size above.'; } if (typeof selUI === 'function') selUI(); if (!obj || obj.tool !== 'text') closeTextEdit(); }
+function objUI() { if (typeof pieceUI === 'function') pieceUI(); $('objBar').hidden = !obj;
+  { const bar = $('objBar'), inPiece = !!(obj && obj.tool === 'image'), dest = inPiece ? $('pieceTop') : $('objHome');   // a defect piece: Apply sits at the top of its settings box
+    if (bar.previousElementSibling !== dest) dest.after(bar); bar.classList.toggle('intop', inPiece);
+    if (inPiece) $('pieceTitle').textContent = (obj.family === 'pad' ? 'Pad Defect' : obj.inserted ? 'Package Defect' : 'Inserted image') + (obj.inserted ? ': ' + obj.inserted : ''); } if (obj) { $('objName').textContent = NAMES[obj.tool]; $('objHelp').textContent = obj.tool === 'image' ? 'is still floating: drag inside to move it, drag a corner to resize it (Shift for free resize), or use the arrow keys. The settings below blend it in.' : obj.tool === 'text' ? 'is still editable: type to change it, drag a corner to resize, drag inside to move, or change colour and font above.' : 'is still editable: drag the handles to resize it, drag inside to move it, or change colour and size above.'; } if (typeof selUI === 'function') selUI(); if (!obj || obj.tool !== 'text') closeTextEdit(); }
 const tedit = $('tedit');
 function placeTextEdit() {   // an invisible input on the image: the overlay draws the text, the input gives a caret and typing
   if (!obj || obj.tool !== 'text' || tedit.style.display !== 'block') return;
@@ -4302,7 +4308,7 @@ function openTpls(cat = null, fam = tplFamily) { if (!doc) return; commitObj(); 
 function closeTpls() { $('tplModal').hidden = true; }
 function insertTpl(t) {
   closeTpls(); pasteClip(decodeTpl(t));
-  if (obj && obj.tool === 'image') { obj.family = famOf(t); obj.inserted = t.name; obj.opts = {...pieceDefaults(), adapt: true, ...t.opts}; if (t.opts && t.opts.adapt === undefined) obj.opts.adapt = true; obj.opacity = t.opacity ?? 1; rebuildPiece(); pieceUI(); }
+  if (obj && obj.tool === 'image') { obj.family = famOf(t); obj.inserted = t.name; obj.opts = {...pieceDefaults(), adapt: true, ...t.opts}; if (t.opts && t.opts.adapt === undefined) obj.opts.adapt = true; obj.opacity = t.opacity ?? 1; rebuildPiece(); objUI(); }
   msg('ok', `Inserted template “${t.name}” with its saved settings. Drag it into place, resize it, then press Enter.`);
 }
 function tplGroups(fam = tplFamily) {   // the groups of one library (package or pad), built-in ones first, then the user's own
