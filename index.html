@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241222; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241228; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -3244,7 +3244,7 @@ function refreshUI() {
   $('fname').textContent = doc.name + (dirty ? ' • edited' : '');
   $('undo').disabled = !hist.length; $('redo').disabled = !fut.length;
   $('rw').value = pg.w; $('rh').value = pg.h;
-  $('allWrap').hidden = n < 2;
+  $('allWrap').hidden = true;   // removed: 'Apply to other pages' does this
   const rows = [['Type', info.type], ['Compression', info.compression], ['DPI', info.dpi ? `${info.dpi} × ${info.dpi}` : 'not set'],
     ['Colour profile', info.icc ? 'Embedded ICC' : 'None'], ['Metadata tags', `${info.tags} kept`], ['Pages', String(n)],
     ['Byte order', info.order], ['Data layout', info.layout]];
@@ -3355,7 +3355,7 @@ function edit(st, opt = {}) {
   if (!opt.quiet) busy(true);
   setTimeout(() => {
     try {
-      const all = !opt.only && (opt.allPages || $('allPages').checked) && doc.pages.length > 1;
+      const all = !opt.only && opt.allPages && doc.pages.length > 1;
       runSteps([st], all ? doc.pages.map((_, i) => i) : [page]);
       if (!opt.quiet) msg('', '');
     } catch (e) { const h = hist.pop(); if (h) { doc.pages = h.pages; doc.steps = h.steps; } msg('warn', 'That edit failed: ' + e.message); }
