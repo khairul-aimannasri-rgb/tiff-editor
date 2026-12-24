@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612240952; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241002; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -2336,35 +2336,70 @@ function leadInfo(pg, bx, by, bw, bh, P) {
   const r = leadAnalyse(pg, bx, by, bw, bh, P); return {length: r.length, width: Math.round(r.width * 10) / 10, thr: r.t, polarity: r.polarity, root: r.root, A: r.A, bx, by, bw, bh};
 }
 
-// ---------- find the unit (the component): the cluster of small bright features (leads, marking) around the middle ----------
+// ---------- find the unit (the component) ----------
+// Leads / pads are small, repeated features of one size. Find groups of them, join a lead row to the row
+// facing it across a calm package body, and keep the best group near the middle (side-view mirrors are left out).
 function findUnit(pg) {
   const f = Math.max(1, Math.ceil(Math.max(pg.w, pg.h) / 256)), W = Math.floor(pg.w / f), H = Math.floor(pg.h / f);
   if (W < 16 || H < 16) return null;
   const L = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0; for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) s += leadLum(pg, x * f + i, y * f + j); L[y * W + x] = s / (f * f); }
-  const k = Math.max(3, Math.round(Math.min(W, H) * .12)) | 1, hk = k >> 1;
-  const pass = (src, fn, horiz) => { const o = new Float32Array(W * H);   // 1-D min / max filter
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = fn === 'min' ? 9 : -9;
-      for (let d = -hk; d <= hk; d++) { const xx = horiz ? Math.min(W - 1, Math.max(0, x + d)) : x, yy = horiz ? y : Math.min(H - 1, Math.max(0, y + d)), t = src[yy * W + xx]; v = fn === 'min' ? Math.min(v, t) : Math.max(v, t); }
+  // gradient of a lightly blurred copy: tells a calm package body from window edges
+  const B = new Float32Array(W * H), B2 = new Float32Array(W * H), gk = [.27, .46, .27];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0; for (let d = -1; d <= 1; d++) s += gk[d + 1] * L[y * W + Math.min(W - 1, Math.max(0, x + d))]; B2[y * W + x] = s; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0; for (let d = -1; d <= 1; d++) s += gk[d + 1] * B2[Math.min(H - 1, Math.max(0, y + d)) * W + x]; B[y * W + x] = s; }
+  const G = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const gx = (B[y * W + Math.min(W - 1, x + 1)] - B[y * W + Math.max(0, x - 1)]) / 2, gy = (B[Math.min(H - 1, y + 1) * W + x] - B[Math.max(0, y - 1) * W + x]) / 2; G[y * W + x] = Math.hypot(gx, gy); }
+  const k = Math.max(3, Math.round(Math.min(W, H) * .06)) | 1, hk = k >> 1;
+  const pass = (src, mn, horiz) => { const o = new Float32Array(W * H);   // 1-D min / max filter
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = mn ? 9 : -9;
+      for (let d = -hk; d <= hk; d++) { const t = horiz ? src[y * W + Math.min(W - 1, Math.max(0, x + d))] : src[Math.min(H - 1, Math.max(0, y + d)) * W + x]; v = mn ? Math.min(v, t) : Math.max(v, t); }
       o[y * W + x] = v; } return o; };
-  const open = pass(pass(pass(pass(L, 'min', true), 'min', false), 'max', true), 'max', false);
-  const T = new Float32Array(W * H); for (let i = 0; i < W * H; i++) T[i] = L[i] - open[i];   // top-hat: small bright things
-  const srt = Float32Array.from(T).sort(), thr = Math.max(.12, srt[Math.floor(srt.length * .96)]);
-  const lab = new Int32Array(W * H), feats = [];
-  for (let i0 = 0; i0 < W * H; i0++) { if (lab[i0] || T[i0] <= thr) continue; const st = [i0]; lab[i0] = 1; let n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
-    while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; n++; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (!lab[j] && T[j] > thr) { lab[j] = 1; st.push(j); } } }
-    const touches = x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1;
-    if (n >= 3 && !touches && x1 - x0 < W * .3 && y1 - y0 < H * .3) feats.push({x0, y0, x1, y1, n, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2}); }
-  if (feats.length < 3) return null;
   const med = a => { const b = [...a].sort((p, q) => p - q); return b[b.length >> 1]; };
-  const ma = med(feats.map(q => q.n)), uni = feats.filter(q => q.n >= ma * .25 && q.n <= ma * 4);   // lead-sized features
-  const cx = med(uni.map(q => q.cx)), cy = med(uni.map(q => q.cy)), d = uni.map(q => Math.hypot(q.cx - cx, q.cy - cy)), lim = [...d].sort((p, q) => p - q)[Math.floor(d.length * .8)] * 1.25 + 3;
-  const sel = uni.filter((q, i) => d[i] <= lim); if (sel.length < 3) return null;
-  let x0 = Math.min(...sel.map(q => q.x0)), y0 = Math.min(...sel.map(q => q.y0)), x1 = Math.max(...sel.map(q => q.x1)) + 1, y1 = Math.max(...sel.map(q => q.y1)) + 1;
-  const mx = (x1 - x0) * .15 + 4, my = (y1 - y0) * .15 + 4;
+  const feats = (T, thr) => {   // connected bits above thr: small, not on the border
+    const lab = new Uint8Array(W * H), F = [];
+    for (let i0 = 0; i0 < W * H; i0++) { if (lab[i0] || T[i0] <= thr) continue; const st = [i0]; lab[i0] = 1; let n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+      while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; n++; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (!lab[j] && T[j] > thr) { lab[j] = 1; st.push(j); } } }
+      x1++; y1++;
+      if (n >= 3 && x0 > 0 && y0 > 0 && x1 < W && y1 < H && x1 - x0 <= H * .12 && y1 - y0 <= H * .12) F.push({x0, y0, x1, y1, n, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2}); }
+    return F; };
+  const groups = F => {   // join features of a similar size that sit closer than ~2× their usual spacing
+    if (F.length < 3) return [];
+    const nn = F.map((a, i) => { let m = 1e9; F.forEach((b, j) => { if (i !== j) m = Math.min(m, Math.hypot(a.cx - b.cx, a.cy - b.cy)); }); return m; });
+    const link = med(nn) * 2.2 + 2, par = F.map((_, i) => i), fd = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+    for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) { const r = F[i].n / F[j].n; if (r > .3 && r < 3.3 && Math.hypot(F[i].cx - F[j].cx, F[i].cy - F[j].cy) <= link) par[fd(i)] = fd(j); }
+    const M = new Map(); F.forEach((q, i) => { const r = fd(i); if (!M.has(r)) M.set(r, []); M.get(r).push(q); });
+    return [...M.values()].filter(C => C.length >= 3).map(C => { const ns = C.map(q => q.n), mean = ns.reduce((a, b) => a + b, 0) / ns.length, sd = Math.sqrt(ns.reduce((a, b) => a + (b - mean) ** 2, 0) / ns.length);
+      return {n: C.length, x0: Math.min(...C.map(q => q.x0)), y0: Math.min(...C.map(q => q.y0)), x1: Math.max(...C.map(q => q.x1)), y1: Math.max(...C.map(q => q.y1)), ms: med(ns), asp: med(C.map(q => (q.x1 - q.x0) / (q.y1 - q.y0))), reg: Math.max(.1, 1 - sd / mean)}; }); };
+  const calmBetween = (x0, y0, x1, y1) => { if (x1 - x0 < 1 || y1 - y0 < 1) return 1; const v = []; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) v.push(G[y * W + x]); v.sort((a, b) => a - b); return v[Math.floor(v.length * .9)]; };
+  let best = null;
+  for (const pol of [1, -1]) {
+    const A = pol > 0 ? L : L.map(v => 1 - v), op = pass(pass(pass(pass(A, true, true), true, false), false, true), false, false);
+    const T = new Float32Array(W * H); for (let i = 0; i < W * H; i++) T[i] = A[i] - op[i];   // top-hat: small things brighter (or darker) than around them
+    for (const thr of [.06, .1, .16, .25, .4]) {
+      const Cs = groups(feats(T, thr));
+      for (const a of Cs) {
+        const grp = [a], span = Math.max(a.x1 - a.x0, a.y1 - a.y0);
+        for (const b of Cs) {   // the facing lead row: same lead size and shape, lined up, a calm body in between
+          if (b === a || !(b.ms / a.ms > .6 && b.ms / a.ms < 1.6 && b.asp / a.asp > .6 && b.asp / a.asp < 1.6 && b.n / a.n > .5 && b.n / a.n < 2)) continue;
+          const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); let gap, calm;
+          if (ox > .6 * Math.min(a.x1 - a.x0, b.x1 - b.x0) && oy < 0) { const [p, q] = a.y0 < b.y0 ? [a, b] : [b, a]; gap = q.y0 - p.y1; calm = calmBetween(Math.max(a.x0, b.x0), p.y1 + 1, Math.min(a.x1, b.x1), q.y0 - 1); }
+          else if (oy > .6 * Math.min(a.y1 - a.y0, b.y1 - b.y0) && ox < 0) { const [p, q] = a.x0 < b.x0 ? [a, b] : [b, a]; gap = q.x0 - p.x1; calm = calmBetween(p.x1 + 1, Math.max(a.y0, b.y0), q.x0 - 1, Math.min(a.y1, b.y1)); }
+          else continue;
+          if (gap <= 1.6 * span && calm < .06) grp.push(b);
+        }
+        const n = grp.reduce((s, c) => s + c.n, 0), x0 = Math.min(...grp.map(c => c.x0)), y0 = Math.min(...grp.map(c => c.y0)), x1 = Math.max(...grp.map(c => c.x1)), y1 = Math.max(...grp.map(c => c.y1));
+        const dc = Math.hypot((x0 + x1) / 2 - W / 2, (y0 + y1) / 2 - H / 2) / (W / 2);
+        const score = n ** .7 * a.reg / (1 + 3 * dc) * (pol > 0 ? 1 : .6) * (grp.length > 1 ? 1.5 : 1);
+        if (!best || score > best.score) best = {score, x0, y0, x1, y1};
+      }
+    }
+  }
+  if (!best) return null;
+  const {x0, y0, x1, y1} = best, mx = (x1 - x0) * .15 + 3, my = (y1 - y0) * .15 + 3;
   const bx = Math.max(0, Math.floor((x0 - mx) * f)), by = Math.max(0, Math.floor((y0 - my) * f)), bx2 = Math.min(pg.w, Math.ceil((x1 + mx) * f)), by2 = Math.min(pg.h, Math.ceil((y1 + my) * f));
-  return {x: bx, y: by, w: bx2 - bx, h: by2 - by};
+  return {x: bx, y: by, w: bx2 - bx, h: by2 - by, score: best.score};
 }
 // ---------- lead burr and uncut tiebar: added metal on the leads ----------
 // leadParts: every lead in a box with its true outline (not the padded boxes leadDetect gives the bender)
@@ -2967,9 +3002,9 @@ function zoomToRegion(R0) {   // fit a page area (fractions) into the edited vie
 }
 function autoZoom() {
   if (!doc) return; const boxes = [];
-  for (const pg of doc.pages) { try { const b = TC.findUnit(pg); if (b && b.w * b.h >= pg.w * pg.h * .03) boxes.push({x: b.x / pg.w, y: b.y / pg.h, w: b.w / pg.w, h: b.h / pg.h}); } catch (e) {} }
+  for (const pg of doc.pages) { try { const b = TC.findUnit(pg); if (b && b.w * b.h >= pg.w * pg.h * .005) boxes.push({x: b.x / pg.w, y: b.y / pg.h, w: b.w / pg.w, h: b.h / pg.h, score: b.score}); } catch (e) {} }
   if (!boxes.length) { msg('warn', 'Could not find the unit automatically. Use the zoom-to-area button and drag a box around it.'); return false; }
-  boxes.sort((a, b) => a.w * a.h - b.w * b.h);   // views show the same unit: the tightest box found in any view
+  boxes.sort((a, b) => b.score - a.score);   // views show the same unit: use the view where it was found most clearly
   zoomToRegion(boxes[0]); $('zAuto').setAttribute('aria-pressed', 'true');
   msg('ok', 'Zoomed every view to the unit. Fit shows the whole picture again.'); return true;
 }
