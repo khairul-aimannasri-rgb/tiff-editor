@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241023; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612241027; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -3037,13 +3037,13 @@ function viewsUI() {
       const cell = document.createElement('div'); cell.className = 'vcell'; cell.dataset.v = i;
       const head = document.createElement('div'); head.className = 'vhead';
       const t = document.createElement('b'); t.textContent = 'View ' + (i + 1); const info = document.createElement('span'); info.className = 'vinfo';
-      const mx = document.createElement('button'); mx.title = viewMax ? 'Show all views' : 'Enlarge this view'; mx.innerHTML = viewMax ? ICON_MIN : ICON_MAX;
+      const mx = document.createElement('button'); mx.title = viewMax ? 'Show all views (or double-click the view)' : 'Show only this view (or double-click it)'; mx.innerHTML = viewMax ? ICON_MIN : ICON_MAX;
       mx.onclick = e => { e.stopPropagation(); if (i !== page) selectView(i); viewMax = !viewMax; zoomK = null; viewsUI(); render(); };
       head.append(t, info, mx);
       const body = document.createElement('div'); body.className = 'vbody';
       cell.append(head, body); g.appendChild(cell);
-      cell.addEventListener('pointerdown', e => { if (i !== page && !e.target.closest('button')) { e.preventDefault(); selectView(i); } });
-      cell.addEventListener('dblclick', e => { if (e.target.closest('.vhead') && !e.target.closest('button')) { viewMax = !viewMax; zoomK = null; viewsUI(); render(); } });
+      cell.addEventListener('pointerdown', e => { VG.down = {i, other: i !== page, t: performance.now()}; if (i !== page && !e.target.closest('button')) { e.preventDefault(); selectView(i); } });
+      cell.addEventListener('dblclick', e => { if (!e.target.closest('button') && viewDblOk(e, i)) toggleViewMax(i); });
       return {i, cell, info, body};
     });
   }
@@ -3054,6 +3054,19 @@ function viewsUI() {
     if (cur) { if (scroller.parentNode !== c.body) { c.body.innerHTML = ''; c.body.appendChild(scroller); } }
     else { const th = viewThumb(c.i, c.body); if (c.body.firstChild !== th || c.body.childNodes.length !== 1) { c.body.innerHTML = ''; c.body.appendChild(th); } }
   }
+}
+// double-click a view: show only that view; double-click again: back to all views
+function viewDblOk(e, i) {
+  if (e.target.closest('.vhead')) return true;
+  const d = VG.down; if (d && d.i === i && d.other && performance.now() - d.t < 800) return true;   // it was another view: always fine
+  const busy = obj || sel || selDraft || (typeof lead !== 'undefined' && (lead || leadDraft)) || (typeof mark !== 'undefined' && (mark || markDraft)) || (tool && tool !== 'select');
+  return !busy;   // while drawing or editing, a double-click belongs to the tool
+}
+function toggleViewMax(i) {
+  if (!doc || doc.pages.length < 2) return;
+  if (i !== page) selectView(i);
+  const keep = VG.region; viewMax = !viewMax; zoomK = null; viewsUI(); render(); if (keep) zoomToRegion(keep);
+  msg('ok', viewMax ? `Showing View ${page + 1} only. Double-click it again to see all views.` : 'Showing all views.');
 }
 function selectView(i) {
   if (!doc || i === page) return;
