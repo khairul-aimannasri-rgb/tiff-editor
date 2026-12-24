@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612240905; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612240918; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -100,7 +100,7 @@ button,input,select{font:inherit;color:inherit}
 .shmenu button svg{width:24px;height:24px}
 .shmenu button:hover{background:var(--panel2)}.shmenu button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 .tools .ic{width:40px;height:40px}.tools{gap:3px}
-@media(max-width:1400px){.tools .ic{width:35px}.tools{gap:1px;padding-left:8px;padding-right:8px}.zoom .ic{width:34px}#zPct{min-width:0;padding:0 4px}.pbar{margin-left:2px}}
+@media(max-width:1520px){#insBtn,#leadBtn,#markBtn{min-width:0;padding:2px 11px 0 4px}#pszLbl{font-size:12px}.tools .ic{width:31px}.tools{gap:1px;padding-left:8px;padding-right:8px}.zoom .ic{width:30px}#zPct{min-width:0;padding:0 3px}.pbar{margin-left:2px}}
 .pbar{display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px;margin-left:4px}
 .pwrap{position:relative}
 .pchip{height:36px;display:flex;align-items:center;gap:3px;padding:0 5px;border:0;border-radius:8px;background:none;color:var(--mute);cursor:pointer;white-space:nowrap}
@@ -162,6 +162,10 @@ button,input,select{font:inherit;color:inherit}
 .vbody .scroller{padding:8px}
 .empty0{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mute);text-align:center;padding:20px}.empty0 b{color:var(--ink);font-size:18px}.empty0[hidden]{display:none}
 .logoo{display:inline-block;width:.86em;height:.86em;margin:0 .01em 0 .02em;vertical-align:-.1em}
+#insBtn,#leadBtn,#markBtn{width:auto;min-width:46px;padding:2px 13px 0 9px;flex-direction:column;gap:1px;justify-content:center}
+#insBtn .car,#leadBtn .car,#markBtn .car{right:2px;bottom:5px}
+#insBtn>svg:not(.car),#leadBtn svg:not(.car),#markBtn>svg:not(.car){width:19px;height:19px}
+.tlab{font-size:10.5px;line-height:1;font-weight:600;letter-spacing:.01em}
 .pages{display:none;gap:8px;padding:8px max(1.5vw,10px);overflow-x:auto;border-top:1px solid var(--line)}
 .pages.on{display:flex}
 .pg{flex:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
@@ -189,18 +193,18 @@ button,input,select{font:inherit;color:inherit}
     <button class="ic tl" data-tool="text" title="Text (T)" aria-label="Text" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
     <button class="ic tl" data-tool="pick" title="Eyedropper (I)" aria-label="Eyedropper" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 4 6 6M16 2l6 6-3 3-6-6zM13 8l-8 8v3h3l8-8"/></svg></button>
     <div class="shwrap">
-      <button class="ic" id="insBtn" title="Package Defect: pick a defect type (chipping, crack, scratch…) or an image file" aria-label="Package Defect" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="m9 9 2.5 2.5-1.5 1.5 3 3" stroke-width="1.6"/></svg><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="ic" id="insBtn" title="Package Defect: pick a defect type (chipping, crack, scratch…) or an image file" aria-label="Package Defect" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="m9 9 2.5 2.5-1.5 1.5 3 3" stroke-width="1.6"/></svg><span class="tlab">Package</span><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="shmenu pkgmenu" id="pkgMenu" hidden role="menu"></div>
     </div>
     <div class="shwrap">
-      <button class="ic tl" id="leadBtn" title="Lead defect (K): Single Lead Editing or Multiple Lead Editing" aria-label="Lead defect" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><span id="leadIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 16h3"/><path d="M18 12h1.8l1.4 1.4"/></svg></span><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="ic tl" id="leadBtn" title="Lead defect (K): Single Lead Editing or Multiple Lead Editing" aria-label="Lead defect" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><span id="leadIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 16h3"/><path d="M18 12h1.8l1.4 1.4"/></svg></span><span class="tlab">Lead</span><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="shmenu leadmenu" id="leadMenu" hidden role="menu">
         <button data-lroi="one" title="Draw around one lead: only that lead is detected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="12" width="10" height="8" rx="1"/><path d="M12 12V5"/><rect x="8.5" y="2.5" width="7" height="11" rx="1" stroke-dasharray="2 1.6" stroke-width="1.4"/></svg><span>Single Lead Editing</span></button>
         <button data-lroi="multi" title="Draw around a row of leads: every lead is detected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 13V7M12 13V7M17 13V7"/><rect x="4.5" y="4" width="15" height="10.5" rx="1" stroke-dasharray="2 1.6" stroke-width="1.4"/></svg><span>Multiple Lead Editing</span></button>
       </div>
     </div>
     <div class="shwrap">
-      <button class="ic tl" id="markBtn" title="Mark defect (M): broken, extra, shift, contrast or missing mark" aria-label="Mark defect" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/></svg><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="ic tl" id="markBtn" title="Mark defect (M): broken, extra, shift, contrast or missing mark" aria-label="Mark defect" aria-haspopup="true" aria-expanded="false" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/></svg><span class="tlab">Mark</span><svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="shmenu markmenu" id="markMenu" hidden role="menu">
         <button data-mm="broken" title="Gaps cut across the characters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l.9 2.8M10.6 12.3l.9-2.8M9.4 13.4l.5 1.1M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/></svg><span>Broken Mark</span></button>
         <button data-mm="extra" title="Extra strokes or dots near the marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/><path d="M15.8 15.6h.01" stroke-width="2.2"/></svg><span>Extra Mark</span></button>
