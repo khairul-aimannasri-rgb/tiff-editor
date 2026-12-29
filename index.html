@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612291713; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612291731; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -227,7 +227,7 @@ button,input,select{font:inherit;color:inherit}
         <button data-mm="scratch" title="A white or dark scratch across the marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/><path d="M7.5 16.5l9-9" stroke-width="1.3" stroke="#ffffff"/></svg><span>Scratch Mark</span></button>
       </div>
     </div>
-    <button class="ic tl lab" id="autoBtn" title="Auto defect: pick a defect type and group, and the editor creates one for you (100 variants each)" aria-label="Auto defect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg><span class="tlab">Auto</span></button>
+    <button class="ic tl lab" id="autoBtn" aria-disabled="true" style="opacity:.45;cursor:not-allowed" title="Auto defect: in progress, coming soon" aria-label="Auto defect (in progress)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg><span class="tlab">Auto</span></button>
     <input type="file" id="insIn" accept="image/*,.tif,.tiff,.bmp" hidden>
     <div class="pbar" role="group" aria-label="Paint">
       <div class="pwrap">
@@ -4483,7 +4483,7 @@ function autoUI() {
 }
 function openAuto() { if (!doc) return msg('warn', 'Open a .tif image first.'); commitObj(); autoUI(); $('autoModal').hidden = false; }
 function setAutoN(n) { AUTO.n = ((Math.round(n) - 1) % 100 + 100) % 100 + 1; autoUI(); }
-$('autoBtn').onclick = openAuto; $('autoClose').onclick = $('autoCancel').onclick = () => { $('autoModal').hidden = true; };
+$('autoBtn').onclick = () => msg('ok', 'Auto defect is in progress and will be available in a later update.');   // feature switched off for now $('autoClose').onclick = $('autoCancel').onclick = () => { $('autoModal').hidden = true; };
 document.querySelectorAll('[data-at]').forEach(b => b.addEventListener('click', () => { AUTO.type = b.dataset.at; AUTO.cat = null; autoUI(); }));
 $('autoCat').addEventListener('change', () => { AUTO.cat = $('autoCat').value; autoUI(); });
 $('autoVar').addEventListener('input', () => setAutoN(+$('autoVar').value)); $('autoVarN').addEventListener('change', () => setAutoN(+$('autoVarN').value || 1));
