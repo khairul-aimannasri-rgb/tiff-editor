@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612290939; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612290952; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -3073,6 +3073,12 @@ function zoomToRegion(R0) {   // fit a page area (fractions) into the edited vie
     scroller.scrollLeft += vr.left + (R0.x * pg.w + rw / 2) * k - (sr.left + sr.width / 2); scroller.scrollTop += vr.top + (R0.y * pg.h + rh / 2) * k - (sr.top + sr.height / 2);
     VGapplying = false; viewsUI(); render(); });
 }
+function zoomKeep(R0, k) {   // same zoom level, same centre: no drift when hopping between views
+  const pg = doc.pages[page]; VG.region = R0; VGapplying = true; zoomK = Math.min(32, Math.max(.02, k)); fit();
+  requestAnimationFrame(() => { const vr = view.getBoundingClientRect(), sr = scroller.getBoundingClientRect(), kk = vr.width / pg.w;
+    scroller.scrollLeft += vr.left + (R0.x + R0.w / 2) * pg.w * kk - (sr.left + sr.width / 2); scroller.scrollTop += vr.top + (R0.y + R0.h / 2) * pg.h * kk - (sr.top + sr.height / 2);
+    VGapplying = false; viewsUI(); render(); });
+}
 function autoZoom() {
   if (!doc) return; const boxes = [];
   for (const pg of doc.pages) { try { const b = TC.findUnit(pg); if (b && b.w * b.h >= pg.w * pg.h * .005) boxes.push({x: b.x / pg.w, y: b.y / pg.h, w: b.w / pg.w, h: b.h / pg.h, score: b.score}); } catch (e) {} }
@@ -3130,7 +3136,9 @@ function toggleViewMax(i) {
 function selectView(i) {
   if (!doc || i === page) return;
   commitObj(); if (typeof lead !== 'undefined') { lead = null; leadDraft = null; } if (typeof mark !== 'undefined') { mark = null; markDraft = null; }
-  page = i; zoomK = null; setCrop(false); const keep = VG.region; viewsUI(); render(); if (keep) zoomToRegion(keep);
+  const keep = VG.region, keepK = zoomK, oldW = doc.pages[page].w;   // keep the exact zoom level and spot when switching views
+  page = i; zoomK = null; setCrop(false); viewsUI(); render();
+  if (keep && keepK !== null) zoomKeep(keep, keepK * oldW / doc.pages[page].w); else if (keep) zoomToRegion(keep);
   if (typeof leadUI === 'function') leadUI(); if (typeof markUI === 'function') markUI();
 }
 
