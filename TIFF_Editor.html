@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612291134; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612291151; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -3051,6 +3051,7 @@ function viewThumb(i, box) {   // a scaled picture of a page for a view that is 
     c.getContext('2d').putImageData(new ImageData(TC.toRGBA(src), w, h), 0, 0); VG.thumbs.set(pg0, c);
   }
   const sc = Math.min(bw / rw, bh / rh); c.style.width = Math.round(rw * sc) + 'px'; c.style.height = Math.round(rh * sc) + 'px';
+  if (adjVals().active || c._shown) thumbPreview(c);
   return c;
 }
 /* ---------- the same area in every view: auto zoom to the unit, zoom to a dragged box, and following the edited view ---------- */
@@ -3246,11 +3247,19 @@ function adjVals() {
   const b = +$('bri').value / 100, c = 1 + (+$('con').value) / 100, g = Math.pow(2, +$('gam').value / 100 * 1.6);
   return {b, c, g, active: $('bri').value != 0 || $('con').value != 0 || $('gam').value != 0};
 }
+function adjLut() { const {b, c, g} = adjVals(), lut = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) lut[v] = Math.round(((Math.pow(v / 255, 1 / g) - .5) * c + .5 + b) * 255); return lut; }
+function thumbPreview(cv) {   // Digitizer Control preview on a view that is not being edited
+  const x = cv.getContext('2d'); if (!cv._base) cv._base = x.getImageData(0, 0, cv.width, cv.height);
+  if (!adjVals().active) { if (cv._shown) { x.putImageData(cv._base, 0, 0); cv._shown = false; } return; }
+  const lut = adjLut(), out = new ImageData(new Uint8ClampedArray(cv._base.data), cv.width, cv.height), o = out.data;
+  for (let i = 0; i < o.length; i += 4) { o[i] = lut[o[i]]; o[i + 1] = lut[o[i + 1]]; o[i + 2] = lut[o[i + 2]]; }
+  x.putImageData(out, 0, 0); cv._shown = true;
+}
 function drawPreview() {
   const {b, c, g, active} = adjVals();
+  document.querySelectorAll('canvas.vthumb').forEach(thumbPreview);   // the other views show it live too
   if (!active) { ctx.putImageData(base, 0, 0); return; }
-  const lut = new Uint8ClampedArray(256);
-  for (let v = 0; v < 256; v++) lut[v] = Math.round(((Math.pow(v / 255, 1 / g) - .5) * c + .5 + b) * 255);
+  const lut = adjLut();
   const out = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height), o = out.data;
   for (let i = 0; i < o.length; i += 4) { o[i] = lut[o[i]]; o[i + 1] = lut[o[i + 1]]; o[i + 2] = lut[o[i + 2]]; }
   ctx.putImageData(out, 0, 0);
