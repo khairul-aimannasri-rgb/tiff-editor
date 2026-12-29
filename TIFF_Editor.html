@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612291658; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612291713; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -227,6 +227,7 @@ button,input,select{font:inherit;color:inherit}
         <button data-mm="scratch" title="A white or dark scratch across the marking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="14" rx="1.5"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/><path d="M8.3 9.5l1.6 5 1.6-5M12.6 9.5h3.4M14.3 9.5v5" stroke-width="1.5"/><path d="M7.5 16.5l9-9" stroke-width="1.3" stroke="#ffffff"/></svg><span>Scratch Mark</span></button>
       </div>
     </div>
+    <button class="ic tl lab" id="autoBtn" title="Auto defect: pick a defect type and group, and the editor creates one for you (100 variants each)" aria-label="Auto defect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg><span class="tlab">Auto</span></button>
     <input type="file" id="insIn" accept="image/*,.tif,.tiff,.bmp" hidden>
     <div class="pbar" role="group" aria-label="Paint">
       <div class="pwrap">
@@ -468,6 +469,7 @@ button,input,select{font:inherit;color:inherit}
   <div id="pieceW" hidden class="piece">
   <h2 style="margin-top:0" id="pieceTitle">Defect settings</h2>
   <div id="pieceTop"></div>
+  <div id="autoRow" hidden class="row" style="gap:6px;margin:-4px 0 12px;align-items:center"><span class="note" style="margin:0;flex:1" id="autoRowL">Variant 1 of 100</span><button class="btn" id="autoRowPrev" title="Previous variant">◀</button><button class="btn" id="autoRowNext" title="Next variant">▶</button><button class="btn" id="autoRowRand" title="Any variant">Random</button></div>
   <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="pAdapt"> <span>Match the surface<br><small style="color:var(--mute)">Adjusts brightness, contrast and grain to the spot you place it</small></span></label>
   <label class="fl">Blend mode<select id="pBlend" class="tin">
     <option value="normal">Normal</option><option value="darken">Darken (dark defects, cracks)</option><option value="multiply">Multiply (dark, keeps texture)</option>
@@ -568,6 +570,24 @@ button,input,select{font:inherit;color:inherit}
     <label class="chk savechk"><input type="checkbox" id="saveLocal" checked> <span><b>This PC</b><br><small>Only you see it, also offline.</small></span></label>
     <label class="chk savechk" id="saveTeamW"><input type="checkbox" id="saveTeam"> <span><b id="saveTeamName">Team library</b><br><small id="saveTeamNote"></small></span></label>
     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="saveCancel">Cancel</button><button class="btn pri" id="saveGo">Save</button></div>
+  </div>
+</div>
+<div class="modal" id="autoModal" hidden role="dialog" aria-modal="true" aria-labelledby="autoTitle">
+  <div class="mbox" style="width:min(560px,100%)">
+    <div class="mhead"><h2 id="autoTitle">Auto defect</h2><button class="ic" id="autoClose" aria-label="Close">✕</button></div>
+    <p class="note" style="margin:0 0 10px">Choose the defect type and group. The editor creates the defect for you: every group has 100 different variants.</p>
+    <div class="fl" style="margin-bottom:6px">Defect type</div>
+    <div class="mseg" id="autoType" role="radiogroup" aria-label="Defect type" style="grid-template-columns:repeat(4,1fr)"><button role="radio" data-at="pkg" aria-checked="true">Package</button><button role="radio" data-at="pad" aria-checked="false">Pad</button><button role="radio" data-at="lead" aria-checked="false">Lead</button><button role="radio" data-at="mark" aria-checked="false">Mark</button></div>
+    <label class="fl">Group<select id="autoCat" class="tin"></select></label>
+    <div style="display:grid;grid-template-columns:1fr 200px;gap:14px;align-items:start;margin-top:6px">
+      <div>
+        <div class="sl"><label for="autoVar">Variant</label><output id="autoVarO">1 of 100</output><input type="range" id="autoVar" min="1" max="100" value="1"></div>
+        <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn" id="autoPrev" title="Previous variant">◀</button><input type="number" id="autoVarN" class="tin" min="1" max="100" value="1" style="width:76px;margin:0;text-align:center"><button class="btn" id="autoNext" title="Next variant">▶</button><button class="btn" id="autoRand" title="Pick any variant">Random</button></div>
+        <p class="note" id="autoHint" style="margin:0"></p>
+      </div>
+      <canvas id="autoPrev2" width="200" height="150" style="width:200px;height:150px;background:#808080;border:1px solid;border-color:#808080 #fff #fff #808080"></canvas>
+    </div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" id="autoCancel">Cancel</button><button class="btn pri" id="autoGo">Create</button></div>
   </div>
 </div>
 <div class="modal" id="tplModal" hidden role="dialog" aria-modal="true" aria-labelledby="tplTitle">
@@ -3793,6 +3813,7 @@ function syncObj() {   // panel controls edit the selected shape or text
 function objUI() { if (typeof pieceUI === 'function') pieceUI(); $('objBar').hidden = !obj;
   { const bar = $('objBar'), inPiece = !!(obj && obj.tool === 'image'), dest = inPiece ? $('pieceTop') : $('objHome');   // a defect piece: Apply sits at the top of its settings box
     if (bar.previousElementSibling !== dest) dest.after(bar); bar.classList.toggle('intop', inPiece);
+    $('autoRow').hidden = !(inPiece && obj.autoVar); if (inPiece && obj.autoVar) $('autoRowL').textContent = `Variant ${obj.autoVar.n} of 100`;
     if (inPiece) $('pieceTitle').textContent = (obj.family === 'pad' ? 'Pad Defect' : obj.inserted ? 'Package Defect' : 'Inserted image') + (obj.inserted ? ': ' + obj.inserted : ''); } if (obj) { $('objName').textContent = NAMES[obj.tool]; $('objHelp').textContent = obj.tool === 'image' ? 'is still floating: drag inside to move it, drag a corner to resize it (Shift for free resize), or use the arrow keys. The settings below blend it in.' : obj.tool === 'text' ? 'is still editable: type to change it, drag a corner to resize, drag inside to move, or change colour and font above.' : 'is still editable: drag the handles to resize it, drag inside to move it, or change colour and size above.'; } if (typeof selUI === 'function') selUI(); if (!obj || obj.tool !== 'text') closeTextEdit(); }
 const tedit = $('tedit');
 function placeTextEdit() {   // an invisible input on the image: the overlay draws the text, the input gives a caret and typing
@@ -4048,13 +4069,13 @@ view.addEventListener('pointerup', () => {
   if (tool === 'mark' && markDraft) {
     const d = markDraft; markDraft = null;
     if (d.b) { const x = Math.round(Math.min(d.a[0], d.b[0])), y = Math.round(Math.min(d.a[1], d.b[1])), w = Math.round(Math.abs(d.b[0] - d.a[0])), h = Math.round(Math.abs(d.b[1] - d.a[1]));
-      if (w >= 4 && h >= 4) { clearMarkSettings(); mark = {box: {x, y, w, h}, seed: 1}; updateMark(); } }
+      if (w >= 4 && h >= 4) { clearMarkSettings(); mark = {box: {x, y, w, h}, seed: 1}; updateMark(); autoAfterBox('mark'); } }
     markUI(); drawOv(); return;
   }
   if (tool === 'lead' && leadDraft) {
     const d = leadDraft; leadDraft = null;
     if (d.b) { const x = Math.round(Math.min(d.a[0], d.b[0])), y = Math.round(Math.min(d.a[1], d.b[1])), w = Math.round(Math.abs(d.b[0] - d.a[0])), h = Math.round(Math.abs(d.b[1] - d.a[1]));
-      if (w >= 4 && h >= 4) { clearLeadSettings(); lead = {box: {x, y, w, h}}; updateLead(); } }
+      if (w >= 4 && h >= 4) { clearLeadSettings(); lead = {box: {x, y, w, h}}; updateLead(); autoAfterBox('lead'); } }
     leadUI(); drawOv(); return;
   }
   if (stroke) {
@@ -4267,6 +4288,7 @@ function pieceUI() {
 }
 [['pAdapt', 'adapt', (v, el) => el.checked], ['pBright', 'bright', Number], ['pSharp', 'sharp', Number], ['pBlend', 'blend', v => v], ['pBg', 'bg', v => v], ['pTol', 'tol', Number], ['pFeather', 'feather', Number], ['pAngle', 'angle', Number]].forEach(([id, key, cv]) =>
   $(id).addEventListener(id === 'pAdapt' ? 'change' : 'input', () => { if (!obj || obj.tool !== 'image') return; obj.opts[key] = cv($(id).value, $(id)); pieceUI(); if (key === 'blend' || key === 'adapt') drawOv(); else rebuildPiece(); }));
+window.__tiffAutoSheet = (fam, cat) => { const T = 72, cv = document.createElement('canvas'); cv.width = T * 10; cv.height = T * 10; const g = cv.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height); for (let n = 1; n <= 100; n++) { const v = autoVariant(fam, cat, n); if (!v) continue; const f = Math.min((T - 6) / v.canvas.width, (T - 6) / v.canvas.height); const x = ((n - 1) % 10) * T, y = Math.floor((n - 1) / 10) * T; g.drawImage(v.canvas, x + (T - v.canvas.width * f) / 2, y + (T - v.canvas.height * f) / 2, v.canvas.width * f, v.canvas.height * f); } return cv.toDataURL(); };   // used by automated tests
 window.__tiffDebug = () => ({angle: obj && obj.opts ? obj.opts.angle : null, B: obj && objBox(obj), H: obj && objHandles(obj), pw: doc && doc.pages[page].w});   // used by automated tests
 document.querySelectorAll('[data-prot]').forEach(b => b.addEventListener('click', () => {
   if (!obj || obj.tool !== 'image') return; const d = +b.dataset.prot;
@@ -4406,6 +4428,112 @@ function tplCard(t) {
 }
 function openTpls(cat = null, fam = tplFamily) { if (!doc) return; commitObj(); tfUI(); gdUI(); if (GD.url) gdScan(); if (TF.dir) tfScan(); tplFamily = fam || 'pkg'; tplFilter = cat; const T = tplFamily === 'pad' ? 'Pad Defect' : 'Package Defect'; $('tplTitle').textContent = cat ? T + ': ' + cat : T; $('tplEmbed').hidden = !STANDALONE; $('tplSearch').value = ''; renderTpls(); $('tplModal').hidden = false; setTimeout(() => $('tplFromFile').focus(), 0); }
 function closeTpls() { $('tplModal').hidden = true; }
+/* ---------- Auto defect: 100 variants per group, made from the group's samples ---------- */
+const AUTO = {type: 'pkg', cat: null, n: 1, pending: null};
+const AUTO_LEAD = [['bend', 'Lead bend & shape'], ['burr', 'Lead Burr'], ['tiebar', 'Uncut Tiebar']];
+const AUTO_MARK = [['broken', 'Broken Mark'], ['extra', 'Extra Mark'], ['shift', 'Shift Mark'], ['contrast', 'Contrast Mark'], ['missing', 'Missing Mark'], ['scratch', 'Scratch Mark']];
+const AUTO_EDGE = new Set(['Mold flash', 'Chipping']);   // edge defects: only turned by quarter turns, so they still sit on an edge
+function rngOf(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function autoGroups(fam) { const m = new Map(); for (const t of tpls) if (famOf(t) === fam && t.data && !t.bad) { const c = t.cat || 'My templates'; m.set(c, (m.get(c) || 0) + 1); } return [...m.keys()].sort((a, b) => a === 'My templates' ? 1 : b === 'My templates' ? -1 : a.localeCompare(b)); }
+function autoVariant(fam, cat, n) {
+  const bases = tpls.filter(t => famOf(t) === fam && (t.cat || 'My templates') === cat && t.data && !t.bad).sort((a, b) => (a.id || '').localeCompare(b.id || ''));
+  if (!bases.length) return null;
+  const rnd = rngOf(hashStr(fam + '|' + cat) ^ Math.imul(n, 2654435761)), base = bases[(n - 1) % bases.length];
+  const src = clipCanvas(decodeTpl(base)), w0 = src.width, h0 = src.height;
+  // 1. bend the outline a little: smooth random displacement
+  const amp = (.03 + rnd() * .09) * Math.min(w0, h0), G = 5, gx = [], gy = [];
+  for (let i = 0; i < G * G; i++) { gx.push((rnd() - .5) * 2 * amp); gy.push((rnd() - .5) * 2 * amp); }
+  const lerpG = (g, u, v) => { const x = u * (G - 1), y = v * (G - 1), i = Math.min(G - 2, Math.floor(x)), j = Math.min(G - 2, Math.floor(y)), fx = x - i, fy = y - j;
+    return (g[j * G + i] * (1 - fx) + g[j * G + i + 1] * fx) * (1 - fy) + (g[(j + 1) * G + i] * (1 - fx) + g[(j + 1) * G + i + 1] * fx) * fy; };
+  const sd = src.getContext('2d').getImageData(0, 0, w0, h0).data, wd = new ImageData(w0, h0), o = wd.data;
+  for (let y = 0; y < h0; y++) for (let x = 0; x < w0; x++) {
+    const u = x / Math.max(1, w0 - 1), v = y / Math.max(1, h0 - 1), sx = x + lerpG(gx, u, v), sy = y + lerpG(gy, u, v);
+    const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0, k = (y * w0 + x) * 4;
+    for (let c = 0; c < 4; c++) { let acc = 0;
+      for (const [dx, dy, wt] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) { const xx = x0 + dx, yy = y0 + dy; if (xx >= 0 && yy >= 0 && xx < w0 && yy < h0) acc += sd[(yy * w0 + xx) * 4 + c] * wt; }
+      o[k + c] = acc; } }
+  const wc = document.createElement('canvas'); wc.width = w0; wc.height = h0; wc.getContext('2d').putImageData(wd, 0, 0);
+  // 2. size, stretch, mirror and turn
+  const s = .7 + rnd() * .7, asp = .8 + rnd() * .45, flip = rnd() < .5;
+  const ang = (AUTO_EDGE.has(cat) ? Math.floor(rnd() * 4) * 90 + (rnd() - .5) * 10 : rnd() * 360) * Math.PI / 180;
+  const sw = w0 * s * Math.sqrt(asp), sh = h0 * s / Math.sqrt(asp), cw = Math.ceil(Math.abs(sw * Math.cos(ang)) + Math.abs(sh * Math.sin(ang))) + 2, ch = Math.ceil(Math.abs(sw * Math.sin(ang)) + Math.abs(sh * Math.cos(ang))) + 2;
+  const out = document.createElement('canvas'); out.width = Math.max(2, cw); out.height = Math.max(2, ch); const g = out.getContext('2d');
+  g.translate(out.width / 2, out.height / 2); g.rotate(ang); g.scale(flip ? -1 : 1, 1); g.drawImage(wc, -sw / 2, -sh / 2, sw, sh);
+  const px = g.getImageData(0, 0, out.width, out.height).data;
+  const clip = {w: out.width, h: out.height, kind: 'rgb', ch: 4, bits: 8, max: 255, alpha: true, data: new Uint8Array(px.buffer)};
+  const bright = Math.round((rnd() - .5) * 40), sharp = Math.round((rnd() - .5) * 50);
+  return {clip, canvas: out, base, name: `${cat} – variant ${n}`, opts: {...(base.opts || {}), angle: 0, bright, sharp}, opacity: base.opacity ?? 1};
+}
+function autoCats() { return AUTO.type === 'lead' ? AUTO_LEAD : AUTO.type === 'mark' ? AUTO_MARK : autoGroups(AUTO.type).map(c => [c, c]); }
+function autoUI() {
+  document.querySelectorAll('[data-at]').forEach(b => b.setAttribute('aria-checked', b.dataset.at === AUTO.type));
+  const sel = $('autoCat'), cats = autoCats(); if (!cats.some(c => c[0] === AUTO.cat)) AUTO.cat = cats.length ? cats[0][0] : null;
+  sel.innerHTML = ''; for (const [v, l] of cats) { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); } sel.value = AUTO.cat || '';
+  $('autoVar').value = AUTO.n; $('autoVarN').value = AUTO.n; $('autoVarO').textContent = AUTO.n + ' of 100';
+  const cv = $('autoPrev2'), g = cv.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height);
+  const tmpl = AUTO.type === 'pkg' || AUTO.type === 'pad';
+  if (tmpl && AUTO.cat) { const v = autoVariant(AUTO.type, AUTO.cat, AUTO.n); if (v) { const f = Math.min((cv.width - 16) / v.canvas.width, (cv.height - 16) / v.canvas.height, 3); g.imageSmoothingEnabled = f < 1;
+      g.drawImage(v.canvas, (cv.width - v.canvas.width * f) / 2, (cv.height - v.canvas.height * f) / 2, v.canvas.width * f, v.canvas.height * f); } }
+  else { g.fillStyle = '#fff'; g.font = '13px Tahoma, sans-serif'; g.textAlign = 'center'; g.fillText(AUTO.type === 'lead' ? 'Settings are picked for you' : 'Settings are picked for you', 100, 70); g.fillText('after you draw the box', 100, 88); }
+  $('autoHint').textContent = tmpl ? 'Create puts it in the middle of the view. Drag it into place, then press Apply (Enter). Use ◀ ▶ in the settings box to try other variants.'
+    : AUTO.type === 'lead' ? 'After Create, drag a box around the lead(s). The editor fills in the settings for this variant; press Apply (Enter) to keep it.'
+    : 'After Create, drag a box around the marking. The editor fills in the settings for this variant; press Apply (Enter) to keep it.';
+  $('autoGo').disabled = !AUTO.cat;
+}
+function openAuto() { if (!doc) return msg('warn', 'Open a .tif image first.'); commitObj(); autoUI(); $('autoModal').hidden = false; }
+function setAutoN(n) { AUTO.n = ((Math.round(n) - 1) % 100 + 100) % 100 + 1; autoUI(); }
+$('autoBtn').onclick = openAuto; $('autoClose').onclick = $('autoCancel').onclick = () => { $('autoModal').hidden = true; };
+document.querySelectorAll('[data-at]').forEach(b => b.addEventListener('click', () => { AUTO.type = b.dataset.at; AUTO.cat = null; autoUI(); }));
+$('autoCat').addEventListener('change', () => { AUTO.cat = $('autoCat').value; autoUI(); });
+$('autoVar').addEventListener('input', () => setAutoN(+$('autoVar').value)); $('autoVarN').addEventListener('change', () => setAutoN(+$('autoVarN').value || 1));
+$('autoPrev').onclick = () => setAutoN(AUTO.n - 1); $('autoNext').onclick = () => setAutoN(AUTO.n + 1); $('autoRand').onclick = () => setAutoN(1 + Math.floor(Math.random() * 100));
+function insertAutoVariant(fam, cat, n, keepAt) {
+  const v = autoVariant(fam, cat, n); if (!v) return msg('warn', 'That group has no samples to work from.');
+  let centre = null; if (keepAt && obj && obj.tool === 'image') { const B = objBox(obj); centre = [(B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2]; obj = null; }
+  pasteClip(v.clip);
+  if (obj && obj.tool === 'image') {
+    obj.family = fam; obj.inserted = v.name; obj.autoVar = {fam, cat, n}; obj.opts = {...pieceDefaults(), ...v.opts, adapt: false}; obj.opacity = v.opacity;
+    if (centre) { const pg = doc.pages[page], [a, b] = obj.pts, w = b[0] - a[0], h = b[1] - a[1], x0 = Math.round(Math.max(0, Math.min(pg.w - w, centre[0] - w / 2))), y0 = Math.round(Math.max(0, Math.min(pg.h - h, centre[1] - h / 2))); obj.pts = [[x0, y0], [x0 + w, y0 + h]]; }
+    rebuildPiece(); objUI(); drawOv();
+    msg('ok', `${v.name} created. Drag it into place and press Apply (Enter), or use ◀ ▶ for another variant.`);
+  }
+}
+function autoRandomizePanel(root, kind, n) {   // fill the visible settings with this variant's values
+  const rnd = rngOf(hashStr(kind) ^ Math.imul(n, 2246822519));
+  root.querySelectorAll('input[type=range], select').forEach(el => {
+    if (!el.offsetParent || el.disabled || /^(lRoot|lPol|lThr|mPol|mThr)$/.test(el.id) || /Bright/.test(el.id) && rnd() < .5) { rnd(); return; }   // detection settings stay as they are
+    if (el.tagName === 'SELECT') { const opts = [...el.options].filter(o => !o.disabled); el.value = opts[Math.floor(rnd() * opts.length)].value; el.dispatchEvent(new Event('change', {bubbles: true})); return; }
+    const mn = +el.min, mx = +el.max, def = +el.defaultValue, u = rnd() * 2 - 1, st = +el.step || 1;
+    let v = u >= 0 ? def + u * (mx - def) * .8 : def + u * (def - mn) * .8; v = Math.round(v / st) * st; el.value = Math.max(mn, Math.min(mx, v));
+    el.dispatchEvent(new Event('input', {bubbles: true}));
+  });
+}
+function autoAfterBox(which) {   // called when a lead / mark box has just been drawn
+  const P = AUTO.pending; if (!P || P.type !== which) return;
+  if (which === 'lead' && lead) { lead.seed = P.n; autoRandomizePanel($('leadW'), 'lead-' + P.cat, P.n); updateLead(); }
+  if (which === 'mark' && mark) { mark.seed = P.n;
+    if (P.cat === 'scratch') { const r = rngOf(hashStr('ms') ^ P.n), st = [...document.querySelectorAll('[data-ms]')], tn = [...document.querySelectorAll('[data-mt]')]; if (st.length) st[Math.floor(r() * st.length)].click(); if (tn.length) tn[Math.floor(r() * tn.length)].click(); }
+    autoRandomizePanel($('markW'), 'mark-' + P.cat, P.n); updateMark(); }
+  msg('ok', `${P.label} – variant ${P.n}: settings filled in. Press Apply (Enter) to keep it, or adjust them first.`);
+  AUTO.pending = null;
+}
+$('autoGo').onclick = () => {
+  $('autoModal').hidden = true; const {type, cat, n} = AUTO;
+  if (type === 'pkg' || type === 'pad') return insertAutoVariant(type, cat, n);
+  const label = autoCats().find(c => c[0] === cat)[1]; AUTO.pending = {type, cat, n, label};
+  if (type === 'lead') {
+    if (cat === 'bend') { const b = $('leadMenu').querySelector('[data-lroi="multi"]'); b && b.click(); setLeadKind('bend'); }
+    else { const b = $('leadMenu').querySelector(`[data-lk="${cat}"]`); b && b.click(); }
+    if (lead && lead.box) autoAfterBox('lead'); else msg('ok', `${label} – variant ${n}: now drag a box around the lead(s).`);
+  } else {
+    const b = $('markMenu').querySelector(`[data-mm="${cat}"]`); b && b.click();
+    if (mark && mark.box) autoAfterBox('mark'); else msg('ok', `${label} – variant ${n}: now drag a box around the marking.`);
+  }
+};
+$('autoRowPrev').onclick = () => { const a = obj && obj.autoVar; if (a) insertAutoVariant(a.fam, a.cat, a.n === 1 ? 100 : a.n - 1, true); };
+$('autoRowNext').onclick = () => { const a = obj && obj.autoVar; if (a) insertAutoVariant(a.fam, a.cat, a.n === 100 ? 1 : a.n + 1, true); };
+$('autoRowRand').onclick = () => { const a = obj && obj.autoVar; if (a) insertAutoVariant(a.fam, a.cat, 1 + Math.floor(Math.random() * 100), true); };
 function insertTpl(t) {
   closeTpls(); pasteClip(decodeTpl(t));
   if (obj && obj.tool === 'image') { obj.family = famOf(t); obj.inserted = t.name; obj.opts = {...pieceDefaults(), ...t.opts, adapt: false}; /* 'Match the surface' starts unticked */ obj.opacity = t.opacity ?? 1; rebuildPiece(); objUI(); }
@@ -4717,6 +4845,7 @@ $('pkgMenu').addEventListener('click', e => e.stopPropagation());
 document.addEventListener('click', () => { if (!$('pkgMenu').hidden) togglePkgMenu(false); });
 $('tplShowAll').onclick = () => { tplFilter = null; $('tplTitle').textContent = tplFamily === 'pad' ? 'Pad Defect' : 'Package Defect'; renderTpls(); $('tplSearch').focus(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tplModal').hidden) { e.preventDefault(); closeTpls(); } });
+$('autoModal').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); $('autoModal').hidden = true; } });
 $('tplClose').onclick = closeTpls;
 $('tplModal').addEventListener('click', e => { if (e.target === $('tplModal')) closeTpls(); });
 $('tplModal').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeTpls(); });
