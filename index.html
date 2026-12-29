@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612291754; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612291809; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -2484,14 +2484,28 @@ function leadParts(pg, bx, by, bw, bh, P = {}) {
 // P.kind 'tiebar': style ('full' | 'some' | 'stub'), pos (% of the lead length from the body), thick (px, 0 = auto), seed
 // P.only: use just the lead nearest the box centre
 // 20 looks for each lead surface defect (index = P.preset)
+// black tip: dark stains on the tip area; a bright rim of metal stays round them (f = centre from the tip, s = size along, wf = width across, u = centre across)
 const BLACKTIP_PRESETS = [
-  {name: 'Black tip (short)', cov: .12}, {name: 'Black tip (medium)', cov: .22}, {name: 'Black tip (long)', cov: .38},
-  {name: 'Very black tip', cov: .2, dk: .1}, {name: 'Faint dark tip', cov: .2, dk: .65}, {name: 'Ragged dark edge', cov: .25, edge: 'ragged'},
-  {name: 'Diagonal dark tip', cov: .22, edge: 'diag'}, {name: 'Rounded dark tip', cov: .25, edge: 'round'}, {name: 'V-shaped dark tip', cov: .28, edge: 'v'},
-  {name: 'Dark tip, left half', cov: .25, wf: .5, side: 0}, {name: 'Dark tip, right half', cov: .25, wf: .5, side: 1}, {name: 'Dark tip corner', cov: .16, wf: .5, side: 1, edge: 'round'},
-  {name: 'Soft fade from the tip', cov: .3, soft: .5}, {name: 'Mottled dark tip', cov: .24, mottle: .7}, {name: 'Dark specks at the tip', cov: .3, spots: true},
-  {name: 'Dark tip with grey band', cov: .16, band: .14}, {name: 'Burnt tip (blotchy)', cov: .3, spots: true, mottle: .6, edge: 'ragged'},
-  {name: 'Only some leads', cov: .22, some: true}, {name: 'Every other lead', cov: .22, alt: true}, {name: 'Long ragged dark tip', cov: .45, edge: 'ragged'}];
+  {name: 'Black stain at the tip', parts: [{t: 'blob', f: .16, s: .18, wf: .55}]},
+  {name: 'Black stain and grey band', parts: [{t: 'blob', f: .14, s: .14, wf: .55}, {t: 'bar', f: .42, s: .07, wf: .8, dk: .55}]},
+  {name: 'Elongated black stain', parts: [{t: 'bar', f: .14, s: .09, wf: .62}]},
+  {name: 'Large black blotch', parts: [{t: 'blob', f: .22, s: .3, wf: .72}]},
+  {name: 'Small black dot', parts: [{t: 'blob', f: .13, s: .08, wf: .26}]},
+  {name: 'Two black spots', parts: [{t: 'blob', f: .12, s: .1, wf: .3, u: .35}, {t: 'blob', f: .24, s: .1, wf: .3, u: .65}]},
+  {name: 'Black specks at the tip', parts: [{t: 'specks', f: .2, s: .3, k: 6}]},
+  {name: 'Black stain, left side', parts: [{t: 'blob', f: .17, s: .2, wf: .4, u: .36}]},
+  {name: 'Black stain, right side', parts: [{t: 'blob', f: .17, s: .2, wf: .4, u: .64}]},
+  {name: 'Black stain at the very tip', parts: [{t: 'bar', f: .07, s: .08, wf: .6}]},
+  {name: 'Ragged black stain', parts: [{t: 'blob', f: .18, s: .24, wf: .62, rag: .8}]},
+  {name: 'Faint dark stain', parts: [{t: 'blob', f: .17, s: .2, wf: .55, dk: .55}]},
+  {name: 'Very black stain', parts: [{t: 'blob', f: .16, s: .2, wf: .55, dk: .05}]},
+  {name: 'Dark band across the tip', parts: [{t: 'bar', f: .28, s: .1, wf: .82}]},
+  {name: 'Black streak along the lead', parts: [{t: 'blob', f: .22, s: .32, wf: .2}]},
+  {name: 'Burnt patch (mottled)', parts: [{t: 'blob', f: .2, s: .26, wf: .66, mottle: .9, rag: .6}]},
+  {name: 'Black stain over most of the tip', parts: [{t: 'blob', f: .22, s: .36, wf: .8}]},
+  {name: 'Black stains on some leads', parts: [{t: 'blob', f: .16, s: .18, wf: .55}], some: true},
+  {name: 'Black stains on every other lead', parts: [{t: 'blob', f: .16, s: .18, wf: .55}], alt: true},
+  {name: 'Black stain with grey smudge', parts: [{t: 'blob', f: .15, s: .16, wf: .5}, {t: 'blob', f: .3, s: .26, wf: .75, dk: .62, soft: 3}]}];
 const COPPER_PRESETS = [
   {name: 'Copper at the tip', at: 'tip', s: .18}, {name: 'Copper spot (middle)', at: 'blob', f: .5, s: .2, wf: .6}, {name: 'Copper spot (near root)', at: 'blob', f: .8, s: .18, wf: .6},
   {name: 'Large copper patch', at: 'blob', f: .5, s: .45, wf: .95}, {name: 'Small copper dot', at: 'blob', f: .4, s: .09, wf: .35}, {name: 'Copper along left edge', at: 'edge', side: 0, s: .7},
@@ -2500,6 +2514,14 @@ const COPPER_PRESETS = [
   {name: 'Several copper spots', at: 'spots', k: 4}, {name: 'Copper speckles', at: 'spots', k: 11, small: true}, {name: 'Worn plating (thin)', at: 'blob', f: .45, s: .4, wf: .9, thin: true},
   {name: 'Copper at the root', at: 'band', f: .93, s: .12}, {name: 'Ragged copper patch', at: 'blob', f: .55, s: .32, wf: .8, rag: .7}, {name: 'Copper on some leads', at: 'blob', f: .5, s: .25, wf: .7, some: true},
   {name: 'Copper, oxidised (dark)', at: 'blob', f: .5, s: .28, wf: .75, lvl: .38}, {name: 'Copper with bright plating rim', at: 'blob', f: .5, s: .26, wf: .7, rim: 1}];
+function toRGBPage(pg) {   // the same picture as an 8-bit RGB page (for colour edits on a grey or palette image)
+  const {w, h, ch, max, kind, data} = pg, out = new Uint8Array(w * h * 3), k = 255 / (max || 255);
+  for (let i = 0; i < w * h; i++) { const o = i * ch;
+    if (kind === 'gray' || kind === 'bilevel') { const v = Math.round(data[o] * k); out[i * 3] = out[i * 3 + 1] = out[i * 3 + 2] = v; }
+    else if (kind === 'cmyk') { const v = Math.round(leadLum(pg, i % w, (i / w) | 0) * 255); out[i * 3] = out[i * 3 + 1] = out[i * 3 + 2] = v; }
+    else for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.round(data[o + c] * k); }
+  const q = {...pg, kind: 'rgb', ch: 3, bits: 8, max: 255, alpha: false, data: out}; delete q.colormap; delete q.palette; delete q.origBps; q.photometric = 2; q.toColour = true; return q;
+}
 function leadExtra(pg, bx, by, bw, bh, P) {
   const D = leadParts(pg, bx, by, bw, bh, P); if (!D || !D.leads.length) return pg;
   let leads = D.leads;
@@ -2591,6 +2613,7 @@ function leadExtra(pg, bx, by, bw, bh, P) {
     }
   }
   let TINT = null;
+  if (P.kind === 'copper' && kind !== 'rgb') return leadExtra(toRGBPage(pg), bx, by, bw, bh, P);   // copper needs colour: grey / palette pages become 24-bit RGB
   if (P.kind === 'blacktip' || P.kind === 'copper') {   // surface defects painted onto the lead metal itself
     const tip = P.kind === 'blacktip', S = (tip ? BLACKTIP_PRESETS : COPPER_PRESETS)[Math.max(0, Math.min(19, P.preset | 0))];
     if (!tip && kind === 'rgb' && cc >= 3) TINT = new Float32Array(w * h);   // colour images get a real copper colour
@@ -2599,6 +2622,7 @@ function leadExtra(pg, bx, by, bw, bh, P) {
       if ((S.some && rnd() < .5 && leads.length > 1) || (S.alt && qi % 2)) return;
       const len = q.l1 - q.l0, wid = q.c1 - q.c0, tipL = towardTip > 0 ? q.l1 : q.l0, cw = q.w, chh = q.h, nz = noise2(cw + 2, chh + 2, (P.seed || 1) * 131 + qi * 17), nzAt = (x, y) => nz[Math.min(chh + 1, Math.max(0, y - q.y)) * (cw + 2) + Math.min(cw + 1, Math.max(0, x - q.x))];
       const pr = []; if (!tip && S.at === 'spots') for (let k = 0; k < S.k; k++) pr.push([.08 + rnd() * .84, .15 + rnd() * .7, (S.small ? .03 : .07) + rnd() * (S.small ? .03 : .06)]);
+      const tipSp = []; if (tip && S.parts.some(p => p.t === 'specks')) for (let k = 0; k < 6; k++) tipSp.push([.08 + rnd() * .3, .22 + rnd() * .56, .08 + rnd() * .1]);
       const jitter = (rnd() - .5) * .1, lineA = (rnd() - .5) * 1.2, lineC = .25 + rnd() * .5;
       for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++) {
         if (x < 0 || y < 0 || x >= w || y >= h) continue;
@@ -2606,17 +2630,20 @@ function leadExtra(pg, bx, by, bw, bh, P) {
         const c = (D.vertical ? x - D.bx : y - D.by) - q.c0, l = D.vertical ? y - D.by : x - D.bx, d = (tipL - l) * towardTip, u = c / Math.max(1, wid), f = d / Math.max(1, len), n0 = nzAt(x, y);
         let wt = 0, tv = 0;
         if (tip) {
-          let edge = S.cov * len * (1 + jitter);
-          if (S.edge === 'ragged') edge += (n0 - .5) * len * .25; else edge += (n0 - .5) * len * .05;
-          if (S.edge === 'diag') edge += (u - .5) * wid * 1.1; if (S.edge === 'round') edge -= (2 * u - 1) ** 2 * len * S.cov * .6; if (S.edge === 'v') edge -= Math.abs(2 * u - 1) * len * S.cov * .8;
-          const soft = Math.max(1.2, (S.soft || 0) * len);
-          wt = smooth((edge - d) / soft + .5);
-          if (S.wf) { const a = S.side ? 1 - u : u; wt *= smooth((S.wf - a) * wid / 1.5 + .5); }
-          if (S.spots) wt *= smooth((n0 - .42) * 6);
-          let dk = S.dk ?? .32; if (S.band && d > edge - S.band * len * 0 && d < edge) dk = dk; 
-          if (S.band) { const inner = smooth((edge - S.band * len - d) / 1.5 + .5); dk = dk * inner + .62 * (1 - inner); }
-          dk *= 1 + (S.mottle || .25) * (n0 - .5) * 1.4;
-          tv = lv * max * Math.max(.02, dk);
+          if (d < 1.2 || u < .06 || u > .94) continue;   // the tip end and the sides of the lead stay bright metal
+          let tvb = 1, wsum = 0;
+          for (const pt of S.parts) {
+            const rag = (pt.rag ?? .35) * (n0 - .5), soft = pt.soft || 1.6, cu = (pt.u ?? .5) + jitter * .3, cf = pt.f * (1 + jitter);
+            let r = 0;
+            if (pt.t === 'bar') { const a = Math.max(Math.abs(d - cf * len) / Math.max(1, pt.s * len / 2), Math.abs(u - cu) / (pt.wf / 2)); r = smooth((1 + rag - Math.pow(a, 3)) * len * pt.s / soft); }
+            else if (pt.t === 'specks') { for (const [pf, pu, pr0] of tipSp) { const a = Math.hypot((f - pf) * len, (u - pu) * wid) / Math.max(1, pr0 * wid); r = Math.max(r, smooth((1 - a) * 2.5)); } }
+            else { const a = Math.hypot((d - cf * len) / Math.max(1, pt.s * len / 2), (u - cu) / (pt.wf / 2)); r = smooth((1 + rag - a) * Math.max(1.5, Math.min(pt.s * len, pt.wf * wid) / soft)); }
+            if (r <= 0) continue;
+            const dk = (pt.dk ?? .1) * (1 + (pt.mottle || .35) * (n0 - .5) * 1.6);
+            tvb = Math.min(tvb, 1 - r * (1 - Math.max(.02, dk))); wsum = Math.max(wsum, r);
+          }
+          if (wsum <= 0) continue;
+          wt = wsum; tv = lv * max * tvb / Math.max(.02, wsum) * 0 + lv * max * (1 - (1 - tvb) / Math.max(.02, wsum));
         } else {
           let r = 0;   // region weight
           const rag = (S.rag || .3) * (n0 - .5);
@@ -2984,6 +3011,7 @@ async function save(pages, opts = {}) {
     else { phot = kind === 'cmyk' ? 5 : kind === 'rgb' ? 2 : (pg.origPhot === 0 ? 0 : 1); bps = pg.bits; spp = pg.ch; }
     if (pg.alpha) extra = [pg.extra === 1 ? 1 : 2];
     if (pg.note) warnings.push(`${pn}${pg.note}.`);
+    if (pg.toColour) warnings.push(`${pn}saved as 24-bit colour (RGB) so the copper colour is kept.`);
 
     // --- compression
     if (cmp === 3 || cmp === 2) { if (bps === 1) { warnings.push(`${pn}${CMP_NAME[cmp]} saved as CCITT G4 (a browser can't write ${CMP_NAME[cmp]}).`); cmp = 4; } }
@@ -3927,7 +3955,7 @@ $('objCancel').onclick = cancelObj;
 
 function commit(s, pts) {
   const pg = doc.pages[page];
-  if (s.tool === 'eraser' && !origOf(pg)) { drawOv(); msg('warn', 'The eraser cannot be used after cropping, resizing or rotating this page, because the original no longer lines up. Use Undo instead.'); return; }
+  if (s.tool === 'eraser' && !origOf(pg)) { drawOv(); msg('warn', 'The eraser cannot be used after cropping, resizing, rotating or turning this page into colour (for example by Exposed Copper), because the original no longer lines up. Use Undo instead.'); return; }
   const st = {op: 'paint', s: {tool: s.tool, filled: s.filled, text: s.text, fam: s.fam, bold: s.bold, sizeF: s.size / pg.w},
     pts: pts.map(q => [q[0] / pg.w, q[1] / pg.h]),
     rgb: rgbOf(), opacity: +$('pop').value / 100, erase: s.tool === 'eraser'};
