@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612291419; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612291625; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -3276,10 +3276,11 @@ function refreshUI() {
   $('fmt').innerHTML = rows.map(() => '<dt></dt><dd></dd>').join('');
   [...$('fmt').children].forEach((el, i) => el.textContent = rows[i >> 1][i & 1]);
   $('jq').hidden = !doc.pages.some(p => p.cmp === 7 || p.cmp === 6);
-  const st = [['Size', `${pg.w} × ${pg.h} px`], ['View', `${Math.round(parseFloat(view.style.width) / pg.w * 100)}%`]];
+  const st = [['Size', `${pg.w} × ${pg.h} px`], ['Grey', '–']];
   if (n > 1) st.unshift(['Page', `${page + 1} of ${n}`]);
   $('status').innerHTML = st.map(() => '<span><span></span> <b></b></span>').join('');
   [...$('status').children].forEach((el, i) => { el.children[0].textContent = st[i][0]; el.children[1].textContent = st[i][1]; });
+  const gEl = $('status').lastElementChild; gEl.id = 'greyStat'; gEl.title = 'Grey value of the pixel under the mouse, with its position'; if (greyLast) showGrey(...greyLast);
   viewsUI();
   const pgs = $('pages'); pgs.classList.toggle('on', n > 1 && viewMax);
   pgs.innerHTML = n > 1 ? doc.pages.map((_, i) => `<button class="pg${i === page ? ' cur' : ''}" data-p="${i}">View ${i + 1}</button>`).join('') : '';
@@ -3448,6 +3449,32 @@ function cropUI(on) {
   if (!on) hideCrop(); else msg('ok', 'Drag across the image to choose the area to keep, then press Apply crop or Enter.');
 }
 function hideCrop() { crop = null; $('cropBox').style.display = 'none'; }
+/* grey value under the mouse, in the status bar (any view) */
+let greyLast = null;
+function greyAt(pg, x, y) {
+  x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= pg.w || y >= pg.h) return null;
+  const {w, ch, max, kind, data} = pg, i = (y * w + x) * ch;
+  if (kind === 'gray' || kind === 'bilevel') return {g: data[i], x, y};
+  if (kind === 'cmyk') return {g: Math.round((1 - (.3 * data[i] + .59 * data[i + 1] + .11 * data[i + 2]) / max) * (1 - data[i + 3] / max) * max), x, y};
+  const r = data[i], gg = data[i + 1], b = data[i + 2];
+  return {g: Math.round(.299 * r + .587 * gg + .114 * b), x, y, rgb: r === gg && gg === b ? null : [r, gg, b]};
+}
+function showGrey(vi, x, y) {
+  const el = $('greyStat'); if (!el || !doc || !doc.pages[vi]) return; greyLast = [vi, x, y];
+  const v = greyAt(doc.pages[vi], x, y); const b = el.children[1];
+  b.textContent = v ? `${v.g}${v.rgb ? ` (R${v.rgb[0]} G${v.rgb[1]} B${v.rgb[2]})` : ''} · x ${v.x}, y ${v.y}${doc.pages.length > 1 ? ' · View ' + (vi + 1) : ''}` : '–';
+}
+function greyOut() { greyLast = null; const el = $('greyStat'); if (el) el.children[1].textContent = '–'; }
+document.addEventListener('pointermove', e => {
+  if (!doc) return;
+  const t = e.target;
+  if (t === view || t === ov || (t.closest && t.closest('#frame'))) { const [x, y] = toImg(e); showGrey(page, x, y); return; }
+  if (t.classList && t.classList.contains('vthumb')) {   // a view not being edited: map through the area it shows
+    const cell = t.closest('.vcell'), vi = cell ? +cell.dataset.v : -1, k = (t.dataset.key || '').split(',').map(Number), r = t.getBoundingClientRect();
+    if (vi >= 0 && k.length >= 4) { showGrey(vi, k[0] + (e.clientX - r.left) / r.width * k[2], k[1] + (e.clientY - r.top) / r.height * k[3]); return; }
+  }
+  if (greyLast) greyOut();
+}, {passive: true});
 function toImg(e) {
   const r = view.getBoundingClientRect(), pg = doc.pages[page];
   return [Math.max(0, Math.min(pg.w, (e.clientX - r.left) / r.width * pg.w)), Math.max(0, Math.min(pg.h, (e.clientY - r.top) / r.height * pg.h))];
