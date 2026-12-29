@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612291010; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612291134; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -233,7 +233,7 @@ button,input,select{font:inherit;color:inherit}
         <button class="pchip" id="pchip" title="Paint colour" aria-label="Paint colour" aria-haspopup="true" aria-expanded="false"><span id="pchipC"></span><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="ppop" id="ppop" hidden>
           <div class="sw" id="sw"></div>
-          <label class="pcustom">Any colour <input type="color" id="col" value="#e8452c" aria-label="Pick any colour"></label>
+          <label class="pcustom">Any colour <input type="color" id="col" value="#ffffff" aria-label="Pick any colour"></label>
         </div>
       </div>
       <div class="pwrap">
