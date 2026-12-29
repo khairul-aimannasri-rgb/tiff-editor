@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612241256; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612290939; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -386,7 +386,7 @@ button,input,select{font:inherit;color:inherit}
   </details>
   <input type="file" id="batchIn" accept=".tif,.tiff,image/tiff" multiple hidden>
   <div class="prog" id="prog" hidden><div class="bar"><i id="progBar"></i></div><span id="progT"></span></div>
-  <label class="chk" id="allWrap" hidden><input type="checkbox" id="allPages"> Apply edits to all pages</label>
+  <label class="chk" id="allWrap" hidden title="When ticked, every edit you make in one view is made in all the other views too."><input type="checkbox" id="allPages"> Apply edits to all views</label>
   <div style="height:18px"></div>
   <div id="eraserW" hidden class="piece">
   <h2 style="margin-top:0" id="eTitle">Eraser</h2>
@@ -3252,7 +3252,7 @@ function refreshUI() {
   $('fname').textContent = doc.name + (dirty ? ' • edited' : '');
   $('undo').disabled = !hist.length; $('redo').disabled = !fut.length;
   $('rw').value = pg.w; $('rh').value = pg.h;
-  $('allWrap').hidden = true;   // removed: 'Apply to other pages' does this
+  $('allWrap').hidden = n < 2;
   const rows = [['Type', info.type], ['Compression', info.compression], ['DPI', info.dpi ? `${info.dpi} × ${info.dpi}` : 'not set'],
     ['Colour profile', info.icc ? 'Embedded ICC' : 'None'], ['Metadata tags', `${info.tags} kept`], ['Pages', String(n)],
     ['Byte order', info.order], ['Data layout', info.layout]];
@@ -3273,7 +3273,7 @@ function refreshUI() {
   if (steps.length) [...rec.children].forEach((li, i) => li.textContent = stepLabel(steps[i]));
   rec.scrollTop = rec.scrollHeight;
   $('recHead').textContent = steps.length ? `${steps.length} step${steps.length > 1 ? 's' : ''} recorded on ${n > 1 ? 'page ' + (page + 1) : 'this image'}:` : 'Every edit on this page is listed here, so you can repeat the same steps on other images.';
-  $('toPages').hidden = n < 2; $('toPages').disabled = !steps.length || batching; $('toFiles').disabled = !steps.length || batching; $('recClear').disabled = !steps.length;
+  $('toPages').hidden = n < 2 || allViews(); $('toPages').disabled = !steps.length || batching; $('toFiles').disabled = !steps.length || batching; $('recClear').disabled = !steps.length;
   $('toFiles').classList.toggle('pri', n < 2);
 }
 
@@ -3369,11 +3369,16 @@ function runSteps(steps, targets) {
   for (const i of targets) { let pg = pages[i]; for (const st of steps) pg = applyStep(pg, st); pages[i] = pg; rec[i] = rec[i].concat(steps); }
   doc.pages = pages; doc.steps = rec; dirty = true;
 }
+// every edit goes to all views (on by default; the Standardize tick box turns it off)
+function allViews() { return !!(doc && doc.pages.length > 1 && $('allPages').checked); }
+function editTargets() { return allViews() ? doc.pages.map((_, i) => i) : [page]; }
+try { $('allPages').checked = localStorage.getItem('tiffEditorAllViews') !== '0'; } catch (e) { $('allPages').checked = true; }
+$('allPages').addEventListener('change', () => { try { localStorage.setItem('tiffEditorAllViews', $('allPages').checked ? '1' : '0'); } catch (e) {} msg('ok', $('allPages').checked ? 'Edits now go to all views.' : 'Edits now go only to the view you are working on.'); refreshUI(); });
 function edit(st, opt = {}) {
   if (!opt.quiet) busy(true);
   setTimeout(() => {
     try {
-      const all = !opt.only && opt.allPages && doc.pages.length > 1;
+      const all = doc.pages.length > 1 && (opt.allPages || (allViews() && !opt.single));
       runSteps([st], all ? doc.pages.map((_, i) => i) : [page]);
       if (!opt.quiet) msg('', '');
     } catch (e) { const h = hist.pop(); if (h) { doc.pages = h.pages; doc.steps = h.steps; } msg('warn', 'That edit failed: ' + e.message); }
@@ -3774,13 +3779,13 @@ function commitObj() {
     const pg = doc.pages[page], B = objBox(o);
     const pc = pieceClipAt(o, B);
     const st = {adapt: !!(o.opts && o.opts.adapt), op: 'paste', inserted: o.inserted || '', blend: o.opts ? o.opts.blend : 'normal', clip: pc, fx: Math.round(B.x0) / pg.w, fy: Math.round(B.y0) / pg.h, fw: Math.max(1, Math.round(B.x1 - B.x0)) / pg.w, fh: Math.max(1, Math.round(B.y1 - B.y0)) / pg.h, opacity: o.opacity};
-    try { runSteps([st], [page]); } catch (e) { const h = hist.pop(); if (h) { doc.pages = h.pages; doc.steps = h.steps; } msg('warn', 'Paste failed: ' + e.message); }
+    try { runSteps([st], o.inserted ? editTargets() : [page]); } catch (e) { const h = hist.pop(); if (h) { doc.pages = h.pages; doc.steps = h.steps; } msg('warn', 'Paste failed: ' + e.message); }   /* a defect sample goes to every view; a piece copied from this view stays here */
     render(); clearOv(); drawOv(); return;
   }
   const pg = doc.pages[page];
   const st = {op: 'paint', s: {tool: o.tool, filled: o.filled, text: o.text, fam: o.fam, bold: o.bold, sizeF: o.size / pg.w},
     pts: o.pts.map(q => [q[0] / pg.w, q[1] / pg.h]), rgb: [1, 3, 5].map(i => parseInt(o.col.substr(i, 2), 16)), opacity: o.opacity, erase: false};
-  try { runSteps([st], [page]); } catch (e) { const h = hist.pop(); if (h) { doc.pages = h.pages; doc.steps = h.steps; } msg('warn', 'That edit failed: ' + e.message); }
+  try { runSteps([st], editTargets()); } catch (e) { const h = hist.pop(); if (h) { doc.pages = h.pages; doc.steps = h.steps; } msg('warn', 'That edit failed: ' + e.message); }
   render(); clearOv(); drawOv();
 }
 function cancelObj() { const lifted = obj && obj.lifted; obj = null; objDrag = null; objUI(); view.style.cursor = ''; drawOv(); if (lifted) undo(); }   // a lifted piece goes back where it was
@@ -3876,7 +3881,7 @@ function copySel(quietly) {
   } catch (e) {}
   if (!quietly) msg('ok', `Copied a ${sel.mode === 'rect' ? '' : 'shaped '}${clip.w} × ${clip.h} px piece. Press Paste (Ctrl+V) to place it here, on another page or in another file.`);
 }
-function cutSel() { if (!sel) return msg('warn', 'Draw a selection first.'); copySel(true); const st = selStep('clear'); edit(st, {only: true}); msg('ok', 'Cut. Press Paste (Ctrl+V) to place it somewhere else.'); }
+function cutSel() { if (!sel) return msg('warn', 'Draw a selection first.'); copySel(true); const st = selStep('clear'); edit(st, {single: true}); msg('ok', 'Cut. Press Paste (Ctrl+V) to place it somewhere else.'); }
 function deleteSel() { if (!sel) return; edit(selStep('clear'), {only: true}); }
 function cropSel() { if (!sel) return; const st = selStep('crop'); sel = null; edit(st); }
 function selectAll() { if (!doc) return; if (tool !== 'select') setTool('select'); const pg = doc.pages[page]; sel = {mode: 'rect', pts: [[0, 0], [pg.w, pg.h]], x: 0, y: 0, w: pg.w, h: pg.h}; selUI(); drawOv(); }
