@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612310521; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612310532; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -2366,7 +2366,7 @@ function leadDetect(pg, bx, by, bw, bh, P) {
   bx = Math.max(0, Math.round(bx)); by = Math.max(0, Math.round(by)); bw = Math.min(pg.w - bx, Math.round(bw)); bh = Math.min(pg.h - by, Math.round(bh));
   if (bw < 6 || bh < 6) return null;
   // a row of leads stands across the long side of the box, so the body is on one of the long edges
-  const r = leadAnalyse(pg, bx, by, bw, bh, {...P, rootChoices: P.root && P.root !== 'auto' ? null : (bw >= bh ? ['top', 'bottom'] : ['left', 'right'])}), {A, F} = r, vertical = F.nx !== 0;
+  const r = leadAnalyse(pg, bx, by, bw, bh, {...P, rootChoices: P.root && P.root !== 'auto' ? null : (leadUpright(pg, bx, by, bw, bh, P) ? ['top', 'bottom'] : ['left', 'right'])}), {A, F} = r, vertical = F.nx !== 0;
   const toBox = (u, v) => [F.ox + u * F.ax + v * F.nx - bx, F.oy + u * F.ay + v * F.ny - by];
   const nV = Math.round(F.wid), prof = new Float32Array(nV), uLen = Math.max(1, Math.floor(F.len));
   for (let j = 0; j < nV; j++) { const v = j - F.wid / 2 + .5; let cnt = 0;
@@ -2461,11 +2461,19 @@ function findUnit(pg) {
 }
 // ---------- lead burr and uncut tiebar: added metal on the leads ----------
 // leadParts: every lead in a box with its true outline (not the padded boxes leadDetect gives the bender)
-function leadParts(pg, bx, by, bw, bh, P = {}) {
+// which way the leads run in a box: try both and keep the reading whose leads look like leads (longer than wide, filled).
+// The box shape is only a hint: a tall box around one upright lead in Multiple Lead Editing is still an upright lead.
+function leadUpright(pg, bx, by, bw, bh, P = {}) {
+  const guess = P.only ? bh >= bw : bw >= bh;
+  if (P.root && P.root !== 'auto') return P.root === 'top' || P.root === 'bottom';
+  const q = up => { const D = leadPartsAt(pg, bx, by, bw, bh, P, up); return D ? D.quality : 0; };
+  const a = q(guess) * 1.15, b = q(!guess);
+  return b > a ? !guess : guess;
+}
+function leadParts(pg, bx, by, bw, bh, P = {}) { return leadPartsAt(pg, bx, by, bw, bh, P, leadUpright(pg, bx, by, bw, bh, P)); }
+function leadPartsAt(pg, bx, by, bw, bh, P, upright) {
   bx = Math.max(0, Math.round(bx)); by = Math.max(0, Math.round(by)); bw = Math.min(pg.w - bx, Math.round(bw)); bh = Math.min(pg.h - by, Math.round(bh));
   if (bw < 6 || bh < 6) return null;
-  // a row of leads is boxed across the leads (wide box = upright leads); one lead is boxed along the lead (tall box = upright lead)
-  const upright = P.only ? bh >= bw : bw >= bh;
   const r = leadAnalyse(pg, bx, by, bw, bh, {...P, rootChoices: P.root && P.root !== 'auto' ? null : (upright ? ['top', 'bottom'] : ['left', 'right'])});
   const A = r.A, vertical = r.root === 'top' || r.root === 'bottom', nC = vertical ? bw : bh, nL = vertical ? bh : bw;
   const at = (c, l) => vertical ? A[l * bw + c] : A[c * bw + l];
@@ -2482,7 +2490,11 @@ function leadParts(pg, bx, by, bw, bh, P = {}) {
   }
   let sm = 0, nm = 0, sb = 0, nb = 0;
   for (let i = 0; i < A.length; i++) { const v = leadLum(pg, bx + i % bw, by + ((i / bw) | 0)); if (A[i] > .8) { sm += v; nm++; } else if (A[i] < .2) { sb += v; nb++; } }
-  return {bx, by, bw, bh, A, root: r.root, polarity: r.polarity, thr: r.t, vertical, leads, metal: nm ? sm / nm : .8, bg: nb ? sb / nb : .2};
+  let quality = 0;   // how much the found pieces look like leads: filled, and longer than wide
+  for (const q of leads) { let k = 0; for (let l = q.l0; l < q.l1; l++) for (let c = q.c0; c < q.c1; c++) if (at(c, l) > .5) k++;
+    quality += k / ((q.l1 - q.l0) * (q.c1 - q.c0)) * Math.min(3, (q.l1 - q.l0) / (q.c1 - q.c0)); }
+  quality = leads.length ? quality / leads.length : 0;
+  return {bx, by, bw, bh, A, root: r.root, polarity: r.polarity, thr: r.t, vertical, leads, quality, metal: nm ? sm / nm : .8, bg: nb ? sb / nb : .2};
 }
 // P.kind 'burr': amount (burrs per lead), size (px), where ('side' | 'tip' | 'both'), seed
 // P.kind 'tiebar': style ('full' | 'some' | 'stub'), pos (% of the lead length from the body), thick (px, 0 = auto), seed
@@ -3117,7 +3129,7 @@ async function save(pages, opts = {}) {
   return {bytes: out, warnings: [...new Set(warnings)]};
 }
 
-const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, adaptClip, leadExtra, BLACKTIP_PRESETS, COPPER_PRESETS, leadPartsInfo, findUnit, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
+const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, adaptClip, leadExtra, BLACKTIP_PRESETS, COPPER_PRESETS, leadPartsInfo, _leadParts: leadParts, findUnit, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TiffCore = api;
 })(typeof self !== 'undefined' ? self : globalThis);
 
@@ -4398,7 +4410,7 @@ function pieceUI() {
 [['pAdapt', 'adapt', (v, el) => el.checked], ['pBright', 'bright', Number], ['pSharp', 'sharp', Number], ['pBlend', 'blend', v => v], ['pBg', 'bg', v => v], ['pTol', 'tol', Number], ['pFeather', 'feather', Number], ['pAngle', 'angle', Number]].forEach(([id, key, cv]) =>
   $(id).addEventListener(id === 'pAdapt' ? 'change' : 'input', () => { if (!obj || obj.tool !== 'image') return; obj.opts[key] = cv($(id).value, $(id)); pieceUI(); if (key === 'blend' || key === 'adapt') drawOv(); else rebuildPiece(); }));
 window.__tiffAutoSheet = (fam, cat) => { const T = 72, cv = document.createElement('canvas'); cv.width = T * 10; cv.height = T * 10; const g = cv.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, cv.width, cv.height); for (let n = 1; n <= 100; n++) { const v = autoVariant(fam, cat, n); if (!v) continue; const f = Math.min((T - 6) / v.canvas.width, (T - 6) / v.canvas.height); const x = ((n - 1) % 10) * T, y = Math.floor((n - 1) / 10) * T; g.drawImage(v.canvas, x + (T - v.canvas.width * f) / 2, y + (T - v.canvas.height * f) / 2, v.canvas.width * f, v.canvas.height * f); } return cv.toDataURL(); };   // used by automated tests
-window.__tiffDebug = () => ({angle: obj && obj.opts ? obj.opts.angle : null, B: obj && objBox(obj), H: obj && objHandles(obj), pw: doc && doc.pages[page].w});   // used by automated tests
+window.__tiffZoom = R => zoomToRegion(R); window.__tiffDebug = () => ({angle: obj && obj.opts ? obj.opts.angle : null, B: obj && objBox(obj), H: obj && objHandles(obj), pw: doc && doc.pages[page].w});   // used by automated tests
 document.querySelectorAll('[data-prot]').forEach(b => b.addEventListener('click', () => {
   if (!obj || obj.tool !== 'image') return; const d = +b.dataset.prot;
   obj.opts.angle = d === 0 ? 0 : Math.round((((obj.opts.angle || 0) + d + 540) % 360) - 180); pieceUI(); rebuildPiece();
