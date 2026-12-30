@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612300908; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612300911; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -2539,60 +2539,7 @@ function toRGBPage(pg) {   // the same picture as an 8-bit RGB page (for colour 
     else for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.round(data[o + c] * k); }
   const q = {...pg, kind: 'rgb', ch: 3, bits: 8, max: 255, alpha: false, data: out}; delete q.colormap; delete q.palette; delete q.origBps; q.photometric = 2; q.toColour = true; return q;
 }
-// ---------- black tip lead: the user boxes the lead tip(s); a black island goes on each tip found ----------
-function findTips(pg, bx, by, bw, bh) {   // bright metal pieces in the box = lead tips
-  bx = Math.max(0, Math.round(bx)); by = Math.max(0, Math.round(by)); bw = Math.min(pg.w - bx, Math.round(bw)); bh = Math.min(pg.h - by, Math.round(bh));
-  if (bw < 3 || bh < 3) return [];
-  const n = bw * bh, L = new Float32Array(n); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) L[y * bw + x] = leadLum(pg, bx + x, by + y);
-  const so = Float32Array.from(L).sort(), lo = so[Math.floor(n * .1)], hi = so[Math.min(n - 1, Math.floor(n * .98))];
-  if (hi - lo < .08) return [];
-  const t = lo + (hi - lo) * .5, lab = new Int32Array(n), tips = [];
-  for (let i0 = 0; i0 < n; i0++) { if (lab[i0] || L[i0] <= t) continue; const id = tips.length + 1, st = [i0]; lab[i0] = id; const px = [];
-    while (st.length) { const i = st.pop(); px.push(i); const x = i % bw, y = (i / bw) | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= bw || yy >= bh) continue; const j = yy * bw + xx; if (!lab[j] && L[j] > t) { lab[j] = id; st.push(j); } } }
-    let x0 = bw, y0 = bh, x1 = 0, y1 = 0; for (const i of px) { const x = i % bw, y = (i / bw) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    tips.push({id, n: px.length, x: bx + x0, y: by + y0, w: x1 - x0 + 1, h: y1 - y0 + 1}); }
-  const big = Math.max(0, ...tips.map(q => q.n));
-  return tips.filter(q => q.n >= Math.max(10, big * .2) && q.w >= 3 && q.h >= 3).map(q => ({...q, lab, bx, by, bw}));
-}
-function blackTip(pg, bx, by, bw, bh, P) {
-  let tips = findTips(pg, bx, by, bw, bh); if (!tips.length) return pg;
-  if (P.only) { const cx = bx + bw / 2, cy = by + bh / 2; tips = [tips.reduce((a, b) => Math.hypot(a.x + a.w / 2 - cx, a.y + a.h / 2 - cy) <= Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy) ? a : b)]; }
-  const S = BLACKTIP_PRESETS[Math.max(0, Math.min(19, P.preset | 0))], rnd = seeded((P.seed || 1) * 7919 + 3), {w, ch: cc, max, kind} = pg, out = new pg.data.constructor(pg.data);
-  const icx = P.cx ?? pg.w / 2, icy = P.cy ?? pg.h / 2, smooth = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
-  const bk = Math.max(-1, Math.min(1, (P.bright || 0) / 100));
-  // which way the leads point: across a row of tips, or (one tip) away from the middle of the image
-  let all = findTips(pg, bx, by, bw, bh); if (all.length < 2) { const q = all[0], m = 3 * Math.max(q.w, q.h); const near = findTips(pg, bx - m, by - m, bw + 2 * m, bh + 2 * m); if (near.length >= 2) all = near; }   // one tip: look at its neighbours
-  const cxs = all.map(q => q.x + q.w / 2), cys = all.map(q => q.y + q.h / 2), spread = a => Math.max(...a) - Math.min(...a);
-  const vertAll = all.length >= 2 ? spread(cxs) >= spread(cys) : Math.abs(cys[0] - icy) >= Math.abs(cxs[0] - icx);
-  tips.forEach((q, qi) => {
-    if ((S.some && rnd() < .5 && tips.length > 1) || (S.alt && qi % 2)) return;
-    const vert = vertAll, Lq = vert ? q.h : q.w, Wq = vert ? q.w : q.h;
-    // the outer end of the tip is the end further from the middle of the image (the package is normally in the middle)
-    const outer = vert ? (Math.abs(q.y - icy) > Math.abs(q.y + q.h - icy) ? -1 : 1) : (Math.abs(q.x - icx) > Math.abs(q.x + q.w - icx) ? -1 : 1);
-    const ju = (rnd() - .5) * .12, jf = (rnd() - .5) * .12, js = .85 + rnd() * .3, nz = noise2(q.w + 2, q.h + 2, (P.seed || 1) * 131 + qi * 17);
-    for (let yy = 0; yy < q.h; yy++) for (let xx = 0; xx < q.w; xx++) {
-      const X = q.x + xx, Y = q.y + yy, li = (Y - q.by) * q.bw + (X - q.bx); if (q.lab[li] !== q.id) continue;   // only on this tip's metal
-      const cpos = vert ? xx : yy, apos = vert ? yy : xx, u = (cpos + .5) / Wq, d = outer > 0 ? Lq - apos - .5 : apos + .5;   // d: distance from the outer end
-      if (u < .08 || u > .92 || d < 1.2 || d > Lq - 1.2) continue;   // a bright rim stays all round
-      const n0 = nz[(yy + 1) * (q.w + 2) + xx + 1]; let keep = 1;
-      for (const pt of S.parts) {
-        const cu = (pt.u ?? .5) + ju, cf = Math.min(.75, pt.f * 2.4 + jf) * Lq, hy = Math.max(1, Math.min(.45, pt.s * 2.2) * js * Lq / 2), hx = Math.max(1, pt.wf * js * Wq / 2);
-        let dx = (u - cu) * Wq, dy = d - cf; if (pt.rot) { const a = pt.rot * Math.PI / 180, c0 = Math.cos(a), s0 = Math.sin(a); [dx, dy] = [dx * c0 + dy * s0, -dx * s0 + dy * c0]; }
-        const pw = pt.round ? 2 : 3.2, a = Math.pow(Math.pow(Math.abs(dx) / hx, pw) + Math.pow(Math.abs(dy) / hy, pw), 1 / pw);
-        const r = smooth((1 + (pt.rag ?? .35) * (n0 - .5) - a) * Math.min(hx, hy) / (pt.soft || 1.3) + .5); if (r <= 0) continue;
-        const dk = Math.max(.02, (pt.dk ?? .1) * (1 + (pt.mottle || .35) * (n0 - .5) * 1.6)); keep = Math.min(keep, 1 - r * (1 - dk));
-      }
-      if (keep >= .999) continue;
-      const o = (Y * w + X) * cc; for (let c = 0; c < Math.min(cc, kind === 'rgb' || kind === 'palette' ? 3 : 1); c++) {
-        let v = out[o + c] * keep; v = bk > 0 ? v + (max - v) * bk * (1 - keep) : v * (1 + bk * (1 - keep)); out[o + c] = Math.max(0, Math.min(max, Math.round(v))); }
-    }
-  });
-  return {...pg, data: out};
-}
-function tipInfo(pg, bx, by, bw, bh) { return findTips(pg, bx, by, bw, bh).map(({x, y, w, h}) => ({x, y, w, h})); }
 function leadExtra(pg, bx, by, bw, bh, P) {
-  if (P.kind === 'blacktip') return blackTip(pg, bx, by, bw, bh, P);
   const D = leadParts(pg, bx, by, bw, bh, P); if (!D || !D.leads.length) return pg;
   let leads = D.leads;
   if (P.only) { const cx = D.bw / 2, cy = D.bh / 2; leads = [leads.reduce((a, q) => Math.hypot(q.x - D.bx + q.w / 2 - cx, q.y - D.by + q.h / 2 - cy) < Math.hypot(a.x - D.bx + a.w / 2 - cx, a.y - D.by + a.h / 2 - cy) ? q : a)]; }
@@ -3182,7 +3129,7 @@ async function save(pages, opts = {}) {
   return {bytes: out, warnings: [...new Set(warnings)]};
 }
 
-const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, adaptClip, leadExtra, tipInfo, BLACKTIP_PRESETS, COPPER_PRESETS, leadPartsInfo, findUnit, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
+const api = {load, save, describe, paint, fill, pick, stamp, leadWarp, leadWarpMulti, leadDetect, leadInfo, markWarp, markInfo, adaptClip, leadExtra, BLACKTIP_PRESETS, COPPER_PRESETS, leadPartsInfo, findUnit, rotate, flip, crop, resize, adjust, invert, grayscale, blur, sharpen, toRGBA, CMP_NAME, _lzw: lzw, _g4: g4};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TiffCore = api;
 })(typeof self !== 'undefined' ? self : globalThis);
 
@@ -5146,11 +5093,9 @@ function leadUI() {
     document.querySelectorAll('[data-lm]').forEach(b => b.setAttribute('aria-checked', b.dataset.lm === leadMode));
     const name = {burr: 'Lead Burr', tiebar: 'Uncut Tiebar', blacktip: 'Black Tip Lead', copper: 'Exposed Copper'}[leadKind], ls = lead && lead.parts ? lead.parts.leads : [], n = ls.length;
     $('lApply').disabled = !(lead && lead.prev);
-    if (!lead) { $('leadInfo').textContent = leadKind === 'blacktip' ? `Black Tip Lead: drag a box around the lead tip${leadMode === 'one' ? '' : 's'} only (not the lead base). A black island is put on ${leadMode === 'one' ? 'the tip nearest the box centre' : 'every lead tip in the box'}.` : leadKind === 'blacktip' || leadKind === 'copper' ? `${name}: draw a box around the lead${leadMode === 'one' ? '' : 's'}, from the package body edge past the tips. ${leadKind === 'blacktip' ? 'The tip is darkened' : 'Copper shows'} on ${leadMode === 'one' ? 'the lead nearest the box centre' : 'every lead found'}. Pick one of 20 looks below.` : leadKind === 'burr' ? `${name}: draw a box around the lead${leadMode === 'one' ? '' : 's'} (from the package body edge past the tips). Burrs are added to ${leadMode === 'one' ? 'the lead nearest the box centre' : 'every lead found'}.` : `${name}: draw a box around a row of leads, from the package body edge past the tips. The bar is added between neighbouring leads.`; return; }
-    if (!n && leadKind === 'blacktip') { $('leadInfo').textContent = 'No lead tip found in the box. Drag the box around the bright lead tip(s).'; return; }
+    if (!lead) { $('leadInfo').textContent = leadKind === 'blacktip' || leadKind === 'copper' ? `${name}: draw a box around the lead${leadMode === 'one' ? '' : 's'}, from the package body edge past the tips. ${leadKind === 'blacktip' ? 'The tip is darkened' : 'Copper shows'} on ${leadMode === 'one' ? 'the lead nearest the box centre' : 'every lead found'}. Pick one of 20 looks below.` : leadKind === 'burr' ? `${name}: draw a box around the lead${leadMode === 'one' ? '' : 's'} (from the package body edge past the tips). Burrs are added to ${leadMode === 'one' ? 'the lead nearest the box centre' : 'every lead found'}.` : `${name}: draw a box around a row of leads, from the package body edge past the tips. The bar is added between neighbouring leads.`; return; }
     if (!n) { $('leadInfo').textContent = 'No leads found in the box. Draw it again from the body edge past the tips, or set “Lead looks” and the threshold.'; return; }
     if (leadKind === 'tiebar' && n < 2 && $('lTieStyle').value !== 'stub') { $('leadInfo').textContent = 'Only one lead found: an uncut tiebar needs at least two neighbouring leads in the box.'; return; }
-    if (leadKind === 'blacktip') { $('leadInfo').textContent = `Found ${n} lead tip${n > 1 ? 's' : ''} (outlined in red). ${leadMode === 'one' && n > 1 ? 'Single Lead Editing: only the tip nearest the box centre gets the island. ' : ''}Pick another look, or use Shuffle. Press Enter to apply.`; return; }
     $('leadInfo').textContent = `Found ${n} ${lead.parts.polarity} lead${n > 1 ? 's' : ''} (body at the ${lead.parts.root}). ` + (leadKind === 'blacktip' ? `Lead tip (red) and lead base (blue) found${ls.some(q => q.baseBox) ? '' : ' (no separate base seen: the far end is used as the tip)'}; the black island goes on the lead tip only. ` : '') + (leadKind === 'burr' ? 'Use Shuffle for other burr positions.' : leadKind === 'tiebar' ? 'Move the bar with “Distance from the body”.' : 'Pick another look, or use Shuffle for a different pattern.') + ' Press Enter to apply.';
     if (!lead.manualThr) { $('lThr').value = Math.round(lead.parts.thr * 100); $('lThrO').textContent = 'auto (' + Math.round(lead.parts.thr * 100) + ')'; } else $('lThrO').textContent = $('lThr').value;
     return;
@@ -5186,11 +5131,11 @@ function updateLead() {   // re-detect the lead and rebuild the preview (on a sm
     const pg = doc.pages[page], b = lead.box;
     if (leadKind !== 'bend') {   // burr / tiebar: add metal to the leads found in the box
       const P = leadXParams(); lead.det = null; lead.info = null; lead.mask = null; lead.sub = null;
-      lead.parts = leadKind === 'blacktip' ? {leads: TC.tipInfo(pg, b.x, b.y, b.w, b.h).map(t => ({...t, tipBox: t})), polarity: 'bright', root: ''} : TC.leadPartsInfo(pg, b.x, b.y, b.w, b.h, P);
+      lead.parts = TC.leadPartsInfo(pg, b.x, b.y, b.w, b.h, P);
       const ls = lead.parts ? lead.parts.leads : [];
-      if (ls.length && (leadKind === 'burr' || leadKind === 'blacktip' || leadKind === 'copper' || ls.length > 1 || P.style === 'stub')) {
+      if (ls.length && (leadKind === 'burr' || ls.length > 1 || P.style === 'stub')) {
         const m = Math.ceil(P.size * 2 + 12), x0 = Math.max(0, b.x - m), y0 = Math.max(0, b.y - m), x1 = Math.min(pg.w, b.x + b.w + m), y1 = Math.min(pg.h, b.y + b.h + m);
-        const sub = TC.crop(pg, x0, y0, x1 - x0, y1 - y0), wp = TC.leadExtra(sub, b.x - x0, b.y - y0, b.w, b.h, {...P, cx: pg.w / 2 - x0, cy: pg.h / 2 - y0});
+        const sub = TC.crop(pg, x0, y0, x1 - x0, y1 - y0), wp = TC.leadExtra(sub, b.x - x0, b.y - y0, b.w, b.h, P);
         const cv = document.createElement('canvas'); cv.width = wp.w; cv.height = wp.h; cv.getContext('2d').putImageData(new ImageData(TC.toRGBA(wp), wp.w, wp.h), 0, 0);
         lead.prev = {canvas: cv, x: x0, y: y0, w: wp.w, h: wp.h};
       } else lead.prev = null;
