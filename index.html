@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612291809; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612300846; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -2484,28 +2484,29 @@ function leadParts(pg, bx, by, bw, bh, P = {}) {
 // P.kind 'tiebar': style ('full' | 'some' | 'stub'), pos (% of the lead length from the body), thick (px, 0 = auto), seed
 // P.only: use just the lead nearest the box centre
 // 20 looks for each lead surface defect (index = P.preset)
-// black tip: dark stains on the tip area; a bright rim of metal stays round them (f = centre from the tip, s = size along, wf = width across, u = centre across)
+// black tip: a dark "island" on the tip of the lead only (never towards the lead base); the metal stays bright round it.
+// f = centre from the tip and s = height (fractions of lead length), wf = width and u = centre (fractions of lead width), rot = tilt in degrees
 const BLACKTIP_PRESETS = [
-  {name: 'Black stain at the tip', parts: [{t: 'blob', f: .16, s: .18, wf: .55}]},
-  {name: 'Black stain and grey band', parts: [{t: 'blob', f: .14, s: .14, wf: .55}, {t: 'bar', f: .42, s: .07, wf: .8, dk: .55}]},
-  {name: 'Elongated black stain', parts: [{t: 'bar', f: .14, s: .09, wf: .62}]},
-  {name: 'Large black blotch', parts: [{t: 'blob', f: .22, s: .3, wf: .72}]},
-  {name: 'Small black dot', parts: [{t: 'blob', f: .13, s: .08, wf: .26}]},
-  {name: 'Two black spots', parts: [{t: 'blob', f: .12, s: .1, wf: .3, u: .35}, {t: 'blob', f: .24, s: .1, wf: .3, u: .65}]},
-  {name: 'Black specks at the tip', parts: [{t: 'specks', f: .2, s: .3, k: 6}]},
-  {name: 'Black stain, left side', parts: [{t: 'blob', f: .17, s: .2, wf: .4, u: .36}]},
-  {name: 'Black stain, right side', parts: [{t: 'blob', f: .17, s: .2, wf: .4, u: .64}]},
-  {name: 'Black stain at the very tip', parts: [{t: 'bar', f: .07, s: .08, wf: .6}]},
-  {name: 'Ragged black stain', parts: [{t: 'blob', f: .18, s: .24, wf: .62, rag: .8}]},
-  {name: 'Faint dark stain', parts: [{t: 'blob', f: .17, s: .2, wf: .55, dk: .55}]},
-  {name: 'Very black stain', parts: [{t: 'blob', f: .16, s: .2, wf: .55, dk: .05}]},
-  {name: 'Dark band across the tip', parts: [{t: 'bar', f: .28, s: .1, wf: .82}]},
-  {name: 'Black streak along the lead', parts: [{t: 'blob', f: .22, s: .32, wf: .2}]},
-  {name: 'Burnt patch (mottled)', parts: [{t: 'blob', f: .2, s: .26, wf: .66, mottle: .9, rag: .6}]},
-  {name: 'Black stain over most of the tip', parts: [{t: 'blob', f: .22, s: .36, wf: .8}]},
-  {name: 'Black stains on some leads', parts: [{t: 'blob', f: .16, s: .18, wf: .55}], some: true},
-  {name: 'Black stains on every other lead', parts: [{t: 'blob', f: .16, s: .18, wf: .55}], alt: true},
-  {name: 'Black stain with grey smudge', parts: [{t: 'blob', f: .15, s: .16, wf: .5}, {t: 'blob', f: .3, s: .26, wf: .75, dk: .62, soft: 3}]}];
+  {name: 'Black island', parts: [{f: .13, s: .1, wf: .48, u: .55}]},
+  {name: 'Small black island', parts: [{f: .13, s: .07, wf: .3}]},
+  {name: 'Wide black island', parts: [{f: .13, s: .1, wf: .72}]},
+  {name: 'Tall black island', parts: [{f: .15, s: .16, wf: .34}]},
+  {name: 'Black island, left side', parts: [{f: .13, s: .1, wf: .38, u: .34}]},
+  {name: 'Black island, right side', parts: [{f: .13, s: .1, wf: .38, u: .66}]},
+  {name: 'Black island at the tip edge', parts: [{f: .075, s: .07, wf: .5}]},
+  {name: 'Black island lower on the tip', parts: [{f: .21, s: .09, wf: .46}]},
+  {name: 'Round black island', parts: [{f: .14, s: .13, wf: .38, round: true}]},
+  {name: 'Ragged black island', parts: [{f: .14, s: .11, wf: .52, rag: .9}]},
+  {name: 'Two black islands', parts: [{f: .12, s: .08, wf: .26, u: .32}, {f: .15, s: .08, wf: .26, u: .68}]},
+  {name: 'Three small islands', parts: [{f: .1, s: .06, wf: .2, u: .3}, {f: .17, s: .06, wf: .2, u: .55}, {f: .11, s: .06, wf: .2, u: .75}]},
+  {name: 'Black island with grey halo', parts: [{f: .14, s: .16, wf: .66, dk: .62, soft: 3}, {f: .14, s: .09, wf: .44}]},
+  {name: 'Faint dark island', parts: [{f: .13, s: .1, wf: .5, dk: .55}]},
+  {name: 'Very black island', parts: [{f: .13, s: .1, wf: .5, dk: .03}]},
+  {name: 'Thin black island (line)', parts: [{f: .12, s: .045, wf: .58}]},
+  {name: 'Tilted black island', parts: [{f: .14, s: .08, wf: .55, rot: 22}]},
+  {name: 'Mottled black island', parts: [{f: .14, s: .12, wf: .56, mottle: .9, rag: .6}]},
+  {name: 'Black islands on some leads', parts: [{f: .13, s: .1, wf: .48}], some: true},
+  {name: 'Black islands on every other lead', parts: [{f: .13, s: .1, wf: .48}], alt: true}];
 const COPPER_PRESETS = [
   {name: 'Copper at the tip', at: 'tip', s: .18}, {name: 'Copper spot (middle)', at: 'blob', f: .5, s: .2, wf: .6}, {name: 'Copper spot (near root)', at: 'blob', f: .8, s: .18, wf: .6},
   {name: 'Large copper patch', at: 'blob', f: .5, s: .45, wf: .95}, {name: 'Small copper dot', at: 'blob', f: .4, s: .09, wf: .35}, {name: 'Copper along left edge', at: 'edge', side: 0, s: .7},
@@ -2633,11 +2634,12 @@ function leadExtra(pg, bx, by, bw, bh, P) {
           if (d < 1.2 || u < .06 || u > .94) continue;   // the tip end and the sides of the lead stay bright metal
           let tvb = 1, wsum = 0;
           for (const pt of S.parts) {
-            const rag = (pt.rag ?? .35) * (n0 - .5), soft = pt.soft || 1.6, cu = (pt.u ?? .5) + jitter * .3, cf = pt.f * (1 + jitter);
-            let r = 0;
-            if (pt.t === 'bar') { const a = Math.max(Math.abs(d - cf * len) / Math.max(1, pt.s * len / 2), Math.abs(u - cu) / (pt.wf / 2)); r = smooth((1 + rag - Math.pow(a, 3)) * len * pt.s / soft); }
-            else if (pt.t === 'specks') { for (const [pf, pu, pr0] of tipSp) { const a = Math.hypot((f - pf) * len, (u - pu) * wid) / Math.max(1, pr0 * wid); r = Math.max(r, smooth((1 - a) * 2.5)); } }
-            else { const a = Math.hypot((d - cf * len) / Math.max(1, pt.s * len / 2), (u - cu) / (pt.wf / 2)); r = smooth((1 + rag - a) * Math.max(1.5, Math.min(pt.s * len, pt.wf * wid) / soft)); }
+            const rag = (pt.rag ?? .35) * (n0 - .5), soft = pt.soft || 1.4, cu = (pt.u ?? .5) + jitter * .3, cf = pt.f * (1 + jitter);
+            let dx = (u - cu) * wid, dy = d - cf * len; if (pt.rot) { const a = pt.rot * Math.PI / 180, c0 = Math.cos(a), s0 = Math.sin(a); [dx, dy] = [dx * c0 + dy * s0, -dx * s0 + dy * c0]; }
+            const hx = Math.max(1, pt.wf * wid / 2), hy = Math.max(1, pt.s * len / 2), pw = pt.round ? 2 : 3.2;
+            const a = Math.pow(Math.pow(Math.abs(dx) / hx, pw) + Math.pow(Math.abs(dy) / hy, pw), 1 / pw);   // rounded-rectangle island
+            let r = smooth((1 + rag - a) * Math.min(hx, hy) / soft + .5);
+            r *= smooth((len * .3 - d) / 1.5);   // only on the tip: never towards the lead base
             if (r <= 0) continue;
             const dk = (pt.dk ?? .1) * (1 + (pt.mottle || .35) * (n0 - .5) * 1.6);
             tvb = Math.min(tvb, 1 - r * (1 - Math.max(.02, dk))); wsum = Math.max(wsum, r);
