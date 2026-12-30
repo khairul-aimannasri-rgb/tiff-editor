@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-window.APP_VERSION = 202612300926; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
+window.APP_VERSION = 202612300932; window.UPDATE_URL = "https://khairul-aimannasri-rgb.github.io/tiff-editor/"; window.TEAM_DRIVE_URL = "https://script.google.com/a/macros/vitrox.com/s/AKfycbwI-G3dDIzEvYcKAhFzt29OFWVmqZPOqK0SjTHzmbzc-EbVtZvBzfl6lfTG-zNiEUd8/exec";
 (function () {   // if a newer version was downloaded earlier, start that one instead (works offline)
   if (window.__tiffBooted || !window.UPDATE_URL) return;
   var v = 0; try { v = +localStorage.getItem('tiffEditorCachedVer') || 0; } catch (e) { return; }
@@ -402,10 +402,10 @@ button,input,select{font:inherit;color:inherit}
   <div id="leadW" hidden class="piece">
   <h2 style="margin-top:0">Lead defect</h2>
   <div class="row" style="margin-bottom:10px"><button class="btn pri" id="lApply" disabled>Apply (Enter)</button><button class="btn" id="lReset">Reset</button></div>
-  <div class="mseg" role="radiogroup" aria-label="Kind of lead defect"><button role="radio" data-lkp="bend" aria-checked="true">Bend &amp; shape</button><button role="radio" data-lkp="burr" aria-checked="false">Lead Burr</button><button role="radio" data-lkp="blacktip" aria-checked="false">Black Tip</button><button role="radio" data-lkp="copper" aria-checked="false">Exposed Copper</button><button role="radio" data-lkp="tiebar" aria-checked="false">Uncut Tiebar</button></div>
   <div class="seg" role="radiogroup" aria-label="Which leads">
     <button role="radio" data-lm="one" aria-checked="false">Single Lead Editing</button><button role="radio" data-lm="multi" aria-checked="true">Multiple Lead Editing (One Side)</button>
   </div>
+  <div class="mseg" style="margin-top:8px" role="radiogroup" aria-label="Kind of lead defect"><button role="radio" data-lkp="bend" aria-checked="true">Bend &amp; shape</button><button role="radio" data-lkp="burr" aria-checked="false">Lead Burr</button><button role="radio" data-lkp="blacktip" aria-checked="false">Black Tip</button><button role="radio" data-lkp="copper" aria-checked="false">Exposed Copper</button><button role="radio" data-lkp="tiebar" aria-checked="false">Uncut Tiebar</button></div>
   <p class="note" id="leadInfo" style="margin:0 0 10px">Draw a box around ONE lead: start at the package body edge and go past the lead tip, with some background on both sides.</p>
   <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="lShow" checked> Show detected lead(s)</label>
   <div id="lBurrW" hidden>
